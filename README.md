@@ -1,3 +1,5 @@
+<img src="docs/icon-192.png" alt="DagNats" width="72" height="72">
+
 # DagNats
 
 DAG-based workflow engine built on NATS for autonomous LLM coding pipelines.
@@ -207,7 +209,7 @@ see [docs/console.md](docs/console.md).
 | [Agent Runtimes](docs/site/content/docs/ai-patterns/runtime-generated-workflows.md) | Runtime-generated workflows and agent runtime patterns |
 | [Service Discovery](docs/site/content/docs/operations/service-discovery.md) | nats-micro control plane endpoints |
 
-For coding agents and LLM tools: a curated [`llms.txt`](https://dagnats-docs.daniel-mestas.workers.dev/llms.txt) (an index of every docs page) and a full-content [`llms-full.txt`](https://dagnats-docs.daniel-mestas.workers.dev/llms-full.txt) are generated from `docs/site/content` on every docs deploy (`make docs-gen-llms` for a local copy). Repo conventions for coding agents are in [AGENTS.md](AGENTS.md).
+For coding agents and LLM tools: a curated [`llms.txt`](https://dagnats.craftdesign.group/llms.txt) (an index of every docs page) and a full-content [`llms-full.txt`](https://dagnats.craftdesign.group/llms-full.txt) are generated from `docs/site/content` on every docs deploy (`make docs-gen-llms` for a local copy). Repo conventions for coding agents are in [AGENTS.md](AGENTS.md).
 
 ## Acknowledgements
 

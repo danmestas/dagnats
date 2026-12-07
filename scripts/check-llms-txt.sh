@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SITE_DIR="${SITE_DIR:-docs/site}"
-BASE_URL="${BASE_URL:-https://dagnats-docs.daniel-mestas.workers.dev}"
+BASE_URL="${BASE_URL:-https://dagnats.craftdesign.group}"
 CONTENT_DIR="$SITE_DIR/content"
 HEADER="$SITE_DIR/llms-header.md"
 

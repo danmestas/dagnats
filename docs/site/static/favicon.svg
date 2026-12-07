@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="DagNats">
+  <defs>
+    <clipPath id="dn-clip">
+      <rect x="12" y="12" width="232" height="232" rx="34" ry="34"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#dn-clip)">
+    <rect x="12" y="12" width="116" height="116" fill="#27AAE1"/>
+    <rect x="128" y="12" width="116" height="116" fill="#34A574"/>
+    <rect x="12" y="128" width="116" height="116" fill="#375C93"/>
+    <rect x="128" y="128" width="116" height="116" fill="#8DC63F"/>
+  </g>
+  <g fill="#FFFFFF">
+    <!-- Four DAG corner nodes -->
+    <circle cx="68" cy="68" r="20"/>
+    <circle cx="188" cy="68" r="20"/>
+    <circle cx="68" cy="188" r="20"/>
+    <circle cx="188" cy="188" r="20"/>
+    <!-- Left upward arrow (BL -> TL) -->
+    <rect x="59" y="116" width="18" height="60"/>
+    <polygon points="68,90 48,120 88,120"/>
+    <!-- Diagonal arrow (TL -> BR) -->
+    <polygon points="82,72 72,82 152,162 162,152"/>
+    <polygon points="172,172 164,140 140,164"/>
+    <!-- Right upward arrow (BR -> TR) -->
+    <rect x="179" y="116" width="18" height="60"/>
+    <polygon points="188,90 168,120 208,120"/>
+  </g>
+</svg>

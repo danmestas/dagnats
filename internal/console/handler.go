@@ -275,13 +275,14 @@ type consoleRoute struct {
 // consoleRouteCountMax bounds the route table so the registration loop is
 // provably bounded (TigerStyle: every loop has a fixed upper bound) and an
 // accidental explosion of routes trips an assertion instead of growing
-// silently. The live table is 68 unconditional routes plus one gated
+// silently. The live table is 69 unconditional routes plus one gated
 // fixture route.
 const consoleRouteCountMax = 128
 
 const (
 	contentTypeJS  = "application/javascript; charset=utf-8"
 	contentTypeCSS = "text/css; charset=utf-8"
+	contentTypePNG = "image/png"
 )
 
 // routes validates the full console route registry, then installs every
@@ -590,6 +591,7 @@ func assetRoutes() []consoleRoute {
 		{"/console/assets/basecoat.css", serveGzAsset("basecoat.css.gz", contentTypeCSS)},
 		{"/console/assets/uplot.min.js", serveGzAsset("uplot.min.js.gz", contentTypeJS)},
 		{"/console/assets/app.css", servePlainAsset("app.css", contentTypeCSS)},
+		{"/console/assets/favicon.png", servePlainAsset("favicon.png", contentTypePNG)},
 		jsSourceRoute("connection-state.js"),
 		jsSourceRoute("toast.js"),
 		jsSourceRoute("count-chip.js"),

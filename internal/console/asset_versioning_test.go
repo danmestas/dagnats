@@ -45,6 +45,7 @@ func TestLayout_assetLinksAreVersioned(t *testing.T) {
 	// query so a deploy reaches the browser without a hard reload.
 	for _, want := range []string{
 		"/console/assets/app.css?v=",
+		"/console/assets/favicon.png?v=",
 		"/console/assets/console.js?v=",
 		"/console/assets/nav-counts.js?v=",
 	} {
