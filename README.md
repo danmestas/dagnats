@@ -1,3 +1,5 @@
+<img src="docs/icon-192.png" alt="DagNats" width="72" height="72">
+
 # DagNats
 
 DAG-based workflow engine built on NATS for autonomous LLM coding pipelines.

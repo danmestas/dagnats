@@ -16,6 +16,7 @@ import "embed"
 //go:embed assets/basecoat.css.gz
 //go:embed assets/uplot.min.js.gz
 //go:embed assets/app.css
+//go:embed assets/favicon.png
 //go:embed assets/sources/connection-state.js
 //go:embed assets/sources/toast.js
 //go:embed assets/sources/count-chip.js
