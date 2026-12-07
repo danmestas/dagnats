@@ -13,5 +13,11 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
+  ],
+  "routes": [
+    {
+      "pattern": "dagnats.craftdesign.group",
+      "custom_domain": true
+    }
   ]
 }

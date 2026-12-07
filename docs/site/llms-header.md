@@ -2,7 +2,7 @@
 
 > DAG-based workflow engine built on NATS JetStream, for durable workflows and autonomous LLM coding pipelines. All state lives in NATS (JetStream streams and KV); there is no external database. Go module `github.com/danmestas/dagnats`, single binary `dagnats`.
 
-This file is generated from `docs/site/llms-header.md` plus the docs site. Every link below is a page on the docs site; [llms-full.txt](https://dagnats-docs.daniel-mestas.workers.dev/llms-full.txt) holds all pages in one file.
+This file is generated from `docs/site/llms-header.md` plus the docs site. Every link below is a page on the docs site; [llms-full.txt](https://dagnats.craftdesign.group/llms-full.txt) holds all pages in one file.
 
 ## Key concepts
 
