@@ -234,3 +234,150 @@ func runSignalBody(runID, name string) []byte {
 		},
 	})
 }
+
+// handleRunReplay dispatches POST /console/runs/{id}/replay. Starts a
+// fresh run of the original run's workflow using either the operator's
+// edited JSON `input` form field or the original run's input verbatim.
+func handleRunReplay(
+	w http.ResponseWriter, r *http.Request, cfg Config, runID string,
+) {
+	if w == nil {
+		panic("handleRunReplay: w is nil")
+	}
+	if r == nil {
+		panic("handleRunReplay: r is nil")
+	}
+	if runID == "" {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if cfg.ReadOnly {
+		emitAuditBestEffort(r.Context(), cfg,
+			attemptOf(r, ActionRunReplay, runID, OutcomeDenied,
+				map[string]any{"reason": "read_only"}))
+		writeReadOnly(w)
+		return
+	}
+	executeRunReplay(w, r, cfg, runID)
+}
+
+func executeRunReplay(
+	w http.ResponseWriter, r *http.Request, cfg Config, runID string,
+) {
+	if w == nil {
+		panic("executeRunReplay: w is nil")
+	}
+	if r == nil {
+		panic("executeRunReplay: r is nil")
+	}
+	if runID == "" {
+		panic("executeRunReplay: empty runID")
+	}
+	ds, ok := requirePort[RunStore](w, cfg, "run-replay")
+	if !ok {
+		return
+	}
+	run, err := ds.GetRun(r.Context(), runID)
+	if err != nil {
+		emitAuditBestEffort(r.Context(), cfg,
+			attemptOf(r, ActionRunReplay, runID, OutcomeFailed,
+				map[string]any{"reason": "not_found"}))
+		http.NotFound(w, r)
+		return
+	}
+	if !run.Status.IsTerminal() {
+		emitAuditBestEffort(r.Context(), cfg,
+			attemptOf(r, ActionRunReplay, runID, OutcomeFailed,
+				map[string]any{"reason": "not_terminal"}))
+		http.Error(w, "run is still active", http.StatusConflict)
+		return
+	}
+	inputBytes, ok := resolveReplayInput(w, r, cfg, runID, run.Input)
+	if !ok {
+		return
+	}
+	newRunID, err := ds.StartRun(r.Context(), run.WorkflowID, inputBytes)
+	if err != nil {
+		cfg.Logger.Error("console: run replay", "run", runID, "err", err)
+		emitAuditBestEffort(r.Context(), cfg,
+			attemptOf(r, ActionRunReplay, runID, OutcomeFailed,
+				map[string]any{"error": err.Error()}))
+		http.Error(w, "replay failed: "+err.Error(),
+			http.StatusInternalServerError)
+		return
+	}
+	emitAuditBestEffort(r.Context(), cfg,
+		attemptOf(r, ActionRunReplay, runID, OutcomeSuccess, map[string]any{
+			"workflow":   run.WorkflowID,
+			"new_run_id": newRunID,
+		}))
+	writeActionOK(w, runReplayBody(newRunID))
+}
+
+func resolveReplayInput(
+	w http.ResponseWriter, r *http.Request, cfg Config,
+	runID string, fallback json.RawMessage,
+) ([]byte, bool) {
+	if w == nil {
+		panic("resolveReplayInput: w is nil")
+	}
+	if r == nil {
+		panic("resolveReplayInput: r is nil")
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form body", http.StatusBadRequest)
+		return nil, false
+	}
+	raw := strings.TrimSpace(r.PostForm.Get("input"))
+	if raw == "" {
+		if len(fallback) == 0 {
+			return []byte("{}"), true
+		}
+		return []byte(fallback), true
+	}
+	if !json.Valid([]byte(raw)) {
+		emitAuditBestEffort(r.Context(), cfg,
+			attemptOf(r, ActionRunReplay, runID, OutcomeFailed,
+				map[string]any{"reason": "invalid_json"}))
+		http.Error(w, "input must be valid JSON", http.StatusBadRequest)
+		return nil, false
+	}
+	return []byte(raw), true
+}
+
+func runReplayBody(newRunID string) []byte {
+	if newRunID == "" {
+		panic("runReplayBody: empty newRunID")
+	}
+	redirect := "/console/runs/" + url.PathEscape(newRunID)
+	payload := struct {
+		OK       bool        `json:"ok"`
+		Action   string      `json:"action"`
+		ID       string      `json:"id"`
+		Redirect string      `json:"redirect"`
+		Toast    actionToast `json:"toast"`
+	}{
+		OK:       true,
+		Action:   "replay",
+		ID:       newRunID,
+		Redirect: redirect,
+		Toast: actionToast{
+			Level:   "info",
+			Message: "Replayed as run " + shortRunID(newRunID),
+			Href:    redirect,
+		},
+	}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		panic("runReplayBody: marshal: " + err.Error())
+	}
+	if len(b) == 0 {
+		panic("runReplayBody: empty marshal output")
+	}
+	return b
+}

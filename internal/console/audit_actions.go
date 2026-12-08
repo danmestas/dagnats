@@ -84,6 +84,11 @@ const (
 	// paths.
 	ActionRunSignal AuditAction = "run.signal"
 
+	// ActionRunReplay — operator replayed a terminal run (with its
+	// original or edited JSON input) as a fresh run. Target is the
+	// original run id; Data carries the new run id on success.
+	ActionRunReplay AuditAction = "run.replay"
+
 	// ActionGrantControlPlane — the orchestrator stamped (or stripped)
 	// the control-plane capability on a dispatched step per the grant
 	// policy (#380, ADR-021). Actor is "orchestrator"; Target is the
@@ -158,6 +163,7 @@ var auditActionsAll = []AuditAction{
 	ActionWorkflowRun,
 	ActionRunCancel,
 	ActionRunSignal,
+	ActionRunReplay,
 	ActionGrantControlPlane,
 	ActionRuntimeRegister,
 	ActionRuntimeSpawn,

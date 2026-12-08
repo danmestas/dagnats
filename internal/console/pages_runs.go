@@ -518,6 +518,20 @@ type RunDetailView struct {
 	ReadOnly  bool
 	CSRFToken string
 	CanCancel bool
+	CanReplay bool
+
+	// DAG holds the server-rendered layered SVG dependency graph.
+	DAG DAGGraph
+	// QueueWait / ExecDuration split wall-clock time around
+	// FirstStepStartedAt (added in #1032) so operators distinguish
+	// worker-queue starvation from slow step execution.
+	QueueWait    string
+	ExecDuration string
+	QueuePct     int
+	ExecPct      int
+	// LogsHref links directly to /console/logs filtered to this run's
+	// trace ID (or short run ID fallback).
+	LogsHref string
 }
 
 // EventRow is one line of the run event timeline.
@@ -564,6 +578,8 @@ func dispatchRuns(
 		handleRunCancel(w, r, cfg, runID)
 	case "signal":
 		handleRunSignal(w, r, cfg, runID)
+	case "replay":
+		handleRunReplay(w, r, cfg, runID)
 	default:
 		serveNotFound(w, r, ts, cfg)
 	}
@@ -839,7 +855,9 @@ func buildRunDetail(
 		view.StepRows = computeTimelineGeometry(
 			view.StepRows, events, run.CreatedAt,
 			runWindow(run, events, time.Now()))
+		view.DAG = buildDAGGraph(def, run, view.StepRows)
 	}
+	populateRunTimingAndLinks(&view, run, events, defErr == nil)
 	view.Events = toEventRows(events)
 	view.MaxEventSeq = maxEventSeq(events)
 	view.Input = prettyJSON(run.Input)
@@ -1073,4 +1091,63 @@ func serveRunSheet(
 		FullPageHref: "/console/runs/" + id,
 	}
 	emitSheetFragment(w, r, ts, cfg, sv, "run-sheet")
+}
+
+// populateRunTimingAndLinks computes QueueWait / ExecDuration from
+// FirstStepStartedAt, wires the correlated LogsHref, and sets CanReplay.
+func populateRunTimingAndLinks(
+	view *RunDetailView, run dag.WorkflowRun,
+	events []api.RunEvent, hasDef bool,
+) {
+	if view == nil {
+		panic("populateRunTimingAndLinks: view is nil")
+	}
+	if view.RunID == "" {
+		panic("populateRunTimingAndLinks: empty RunID")
+	}
+	view.CanReplay = run.Status.IsTerminal() && hasDef
+	if tid := parseW3CTraceID(run.TraceParent); tid != "" {
+		view.LogsHref = "/console/logs?trace_id=" + tid
+	} else {
+		view.LogsHref = "/console/logs?q=" + shortRunID(run.RunID)
+	}
+	if run.FirstStepStartedAt == nil || run.CreatedAt.IsZero() {
+		return
+	}
+	wait := run.FirstStepStartedAt.Sub(run.CreatedAt)
+	if wait < 0 {
+		wait = 0
+	}
+	view.QueueWait = formatDuration(wait)
+	end := runEndTime(run, events)
+	if end.IsZero() || end.Before(*run.FirstStepStartedAt) {
+		return
+	}
+	exec := end.Sub(*run.FirstStepStartedAt)
+	view.ExecDuration = formatDuration(exec)
+	total := wait + exec
+	if total > 0 {
+		view.QueuePct = int((wait * 100) / total)
+		view.ExecPct = 100 - view.QueuePct
+	}
+}
+
+func runEndTime(run dag.WorkflowRun, events []api.RunEvent) time.Time {
+	if run.RunID == "" {
+		panic("runEndTime: empty RunID")
+	}
+	if run.FirstStepStartedAt == nil {
+		panic("runEndTime: FirstStepStartedAt is nil")
+	}
+	if run.CompletedAt != nil && !run.CompletedAt.IsZero() {
+		return *run.CompletedAt
+	}
+	const eventsMax = 1_000_000
+	var latest time.Time
+	for i := 0; i < len(events) && i < eventsMax; i++ {
+		if events[i].Timestamp.After(latest) {
+			latest = events[i].Timestamp
+		}
+	}
+	return latest
 }
