@@ -1,6 +1,6 @@
-I'll write the audit report directly as my response. Let me organize the 21 reports into the requested structure.
-
 # DagNats Operator Console — Page-by-Page Audit vs MagicPath Mockup
+
+> Historical snapshot from the June 2026 mockup-comparison pass. Both `/console/traces` and `/console/services` have since shipped in `internal/console/handler.go`.
 
 ## 1. Executive Summary
 
@@ -262,9 +262,9 @@ Note: 17 PARTIAL + 2 MISSING + 1 UI_ONLY = 20 page-views, plus the **shell** chr
 
 ---
 
-### System ▸ Services — **MISSING_FROM_UI**
+### System ▸ Services — **SHIPPED (was MISSING_FROM_UI at audit time)**
 - **Mockup:** `ServicesView` + `ServiceDetailView`
-- **Route:** `/console/services` **404** (no nav entry)
+- **Route:** `/console/services` — shipped since this audit (`internal/console/services_page.go`), wired into the System nav and combining the `services` KV roster with live `$SRV.*` discovery.
 
 | Feature | In UI | Works | Note |
 |---|---|---|---|

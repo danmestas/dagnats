@@ -75,10 +75,10 @@ The embedded NATS server (`s.ns`) is not currently passed to the console, and so
 
 7. **Effective config** — resolve `--flag`/`DAGNATS_*` env/config file/hardcoded default with source attribution (which source won the precedence). *Config view, new "effective config" panel.*
 
-Plus **ADR-022 write actions** (tier-1 → tier-2 → tier-3, behind `CONSOLE_ALLOW_DESTRUCTIVE` flag, following the existing modal+read-only+audit pattern):
-- **Tier-1:** Worker drain, connection drain, lame-duck mode, stream backup.
-- **Tier-2:** Stream purge (export `cli/clean.go`'s `PurgeStream` logic), KV purge.
-- **Tier-3:** Restore from backup, reconciliation ops.
+Plus **ADR-022 write actions** (tier-1 → tier-2 → tier-3, following the existing modal+read-only+audit pattern):
+- **Tier-1 (read-only mode off):** Worker drain, connection drain, lame-duck mode, stream backup.
+- **Tier-2 (read-only mode off + `DAGNATS_CONSOLE_ALLOW_DESTRUCTIVE=true`):** Stream purge (export `cli/clean.go`'s `PurgeStream` logic), KV purge.
+- **Tier-3 (read-only mode off + `DAGNATS_CONSOLE_ALLOW_DESTRUCTIVE=true`):** Restore from backup, reconciliation ops.
 
 ---
 
@@ -127,8 +127,8 @@ JS bundle is `v1.0.0-RC.6` while Go SDK is `v1.2.1`. **Verify compatibility earl
 - **Effective config panel** — resolve flag/env/file/default precedence.
 
 ### Phase 4 — ADR-022 write actions (gated, audited, read-only-respecting)
-- **Tier-1 actions:** worker drain, connection drain, lame-duck, stream backup (modal + confirm, behind new `CONSOLE_ALLOW_DESTRUCTIVE` flag).
-- **Tier-2 actions:** stream purge, KV purge (export `cli/clean.go` logic).
+- **Tier-1 actions:** worker drain, connection drain, lame-duck, stream backup (modal + confirm; requires read-only mode off, no destructive flag).
+- **Tier-2 actions:** stream purge, KV purge (behind `DAGNATS_CONSOLE_ALLOW_DESTRUCTIVE=true`; export `cli/clean.go` logic).
 - **Tier-3 actions:** restore, reconciliation (deferred if complexity warrants).
 
 ---
