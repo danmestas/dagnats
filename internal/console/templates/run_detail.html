@@ -27,7 +27,20 @@
         </span>
       </div>
       <div class="run-actions">
-        <a class="btn btn-primary" href="/console/traces/{{.RunID}}">View trace &rarr;</a>
+        {{if .LogsHref}}
+        <a class="btn" href="{{.LogsHref}}">Logs</a>
+        {{end}}
+        <a class="btn" href="/console/traces/{{.RunID}}">View trace &rarr;</a>
+        {{if .CanReplay}}
+        <button type="button"
+                id="run-replay-btn"
+                class="btn btn-primary"
+                data-run-id="{{.RunID}}"
+                data-csrf="{{.CSRFToken}}"
+                {{if .ReadOnly}}disabled aria-disabled="true" title="Console is read-only. Set CONSOLE_READ_ONLY=false to replay runs."{{end}}>
+          Replay run
+        </button>
+        {{end}}
         {{if .CanCancel}}
         <button type="button"
                 id="run-signal-btn"
@@ -79,6 +92,56 @@
 
     {{if and .HasError .FailedStepID}}{{template "run-error-banner" .}}{{end}}
 
+    {{if .DAG.Nodes}}
+    <section class="card run-dag-card" aria-label="Execution DAG">
+      <header class="card-header">
+        <h2>Execution graph</h2>
+        <span class="card-caption">{{len .DAG.Nodes}} step{{if ne (len .DAG.Nodes) 1}}s{{end}}{{if .QueueWait}} &middot; queued {{.QueueWait}}{{if .ExecDuration}} &middot; ran {{.ExecDuration}}{{end}}{{end}}</span>
+      </header>
+      <div class="run-dag-wrap">
+        <svg class="run-dag-svg" viewBox="0 0 {{.DAG.Width}} {{.DAG.Height}}"
+             width="{{.DAG.Width}}" height="{{.DAG.Height}}"
+             role="img" aria-label="Workflow execution DAG for {{.WorkflowID}}">
+          <defs>
+            <marker id="run-dag-arrow" viewBox="0 0 10 10" refX="8" refY="5"
+                    markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" class="run-dag-arrow-fill"/>
+            </marker>
+          </defs>
+          {{range .DAG.Edges}}
+          <path d="{{.Path}}"
+                class="run-dag-edge{{if .Skipped}} is-skipped{{end}}"
+                marker-end="url(#run-dag-arrow)"/>
+          {{end}}
+          {{range .DAG.Nodes}}
+          <g class="run-dag-node run-dag-status-{{.Status}}"
+             data-dag-step="{{.ID}}"
+             tabindex="0"
+             role="button"
+             aria-label="Step {{.ID}}: {{.Status}}">
+            <title>{{.ID}} ({{.Status}}){{if .Duration}} · {{.Duration}}{{end}}{{if .Error}} — {{.Error}}{{end}}</title>
+            <rect x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" rx="6" class="run-dag-rect"/>
+            <text x="{{.X}}" y="{{.Y}}" dx="12" dy="23" class="run-dag-label">{{.ID}}</text>
+            <text x="{{.X}}" y="{{.Y}}" dx="12" dy="41" class="run-dag-meta">{{.Status}}{{if .Duration}} &middot; {{.Duration}}{{end}}{{if gt .Attempts 1}} &middot; #{{.Attempts}}{{end}}</text>
+          </g>
+          {{end}}
+        </svg>
+      </div>
+      {{if and .QueueWait .ExecDuration}}
+      <div class="run-timing-strip" aria-label="Queue wait versus execution duration">
+        <div class="run-timing-labels">
+          <span>Queue wait <strong>{{.QueueWait}}</strong></span>
+          <span>Execution <strong>{{.ExecDuration}}</strong></span>
+        </div>
+        <div class="run-timing-bar">
+          <span class="run-timing-wait" style="width: {{.QueuePct}}%;" title="Queue wait: {{.QueueWait}}"></span>
+          <span class="run-timing-exec run-timing-{{.Status}}" style="width: {{.ExecPct}}%;" title="Execution: {{.ExecDuration}}"></span>
+        </div>
+      </div>
+      {{end}}
+    </section>
+    {{end}}
+
     <div class="tabs run-detail-tabs" role="presentation">
       <div role="tablist" aria-label="Run sections" class="tabs-list run-detail-tabs-list">
         <button type="button" role="tab" id="tab-events"
@@ -106,10 +169,125 @@
       </div>
     </div>
     {{template "dlq-action-modal" .}}
+    {{if .CanReplay}}
+    <div id="run-replay-modal" class="console-modal" role="dialog"
+         aria-modal="true" aria-labelledby="run-replay-title">
+      <div class="console-modal-card">
+        <h2 id="run-replay-title">Replay {{.WorkflowID}}</h2>
+        <p class="muted">Starts a fresh run of <span class="console-mono">{{.WorkflowID}}</span>. Edit the JSON input below or replay as-is.</p>
+        <label class="field">
+          <span class="field-label">Input JSON</span>
+          <textarea id="run-replay-input" class="input console-mono" rows="8" spellcheck="false">{{.Input}}</textarea>
+        </label>
+        <p id="run-replay-error" class="muted" style="color: var(--status-failed); min-height: 1.2rem;"></p>
+        <div class="console-modal-actions">
+          <button type="button" id="run-replay-cancel" class="btn btn-outline">Cancel</button>
+          <button type="button" id="run-replay-go" class="btn btn-primary">Replay run</button>
+        </div>
+      </div>
+    </div>
+    {{end}}
   {{end}}
 </section>
 
 <script>
+(function () {
+  // Click any DAG node to switch to Timeline and highlight that step row.
+  function focusStep(stepID) {
+    if (!stepID) return;
+    var tab = document.getElementById("tab-timeline");
+    if (tab) tab.click();
+    var row = document.getElementById("step-row-" + stepID);
+    if (!row) {
+      var panel = document.getElementById("panel-timeline");
+      if (panel) row = panel.querySelector('[data-step-id="' + stepID + '"]');
+    }
+    if (!row) return;
+    window.requestAnimationFrame(function () {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.add("step-row-highlight");
+      window.setTimeout(function () {
+        row.classList.remove("step-row-highlight");
+      }, 1600);
+    });
+  }
+  document.addEventListener("click", function (ev) {
+    var node = ev.target.closest ? ev.target.closest("[data-dag-step]") : null;
+    if (node) focusStep(node.getAttribute("data-dag-step"));
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var node = ev.target.closest ? ev.target.closest("[data-dag-step]") : null;
+    if (node) { ev.preventDefault(); focusStep(node.getAttribute("data-dag-step")); }
+  });
+})();
+(function () {
+  // Replay modal: pre-populated with original run input JSON; POSTs to
+  // /console/runs/<id>/replay and navigates to the newly started run.
+  var btn = document.getElementById("run-replay-btn");
+  var modal = document.getElementById("run-replay-modal");
+  if (!btn || !modal || btn.hasAttribute("disabled")) return;
+  var input = document.getElementById("run-replay-input");
+  var errLine = document.getElementById("run-replay-error");
+  var goBtn = document.getElementById("run-replay-go");
+  var cancelBtn = document.getElementById("run-replay-cancel");
+
+  function open() {
+    errLine.textContent = "";
+    modal.setAttribute("data-open", "true");
+    setTimeout(function () { if (input) input.focus(); }, 0);
+  }
+  function close() { modal.removeAttribute("data-open"); }
+
+  btn.addEventListener("click", open);
+  cancelBtn.addEventListener("click", close);
+  modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modal.getAttribute("data-open")) close();
+  });
+  goBtn.addEventListener("click", function () {
+    var raw = (input.value || "").trim();
+    if (raw) {
+      try { JSON.parse(raw); } catch (e) {
+        errLine.textContent = "Input must be valid JSON: " + e.message;
+        return;
+      }
+    }
+    var id = btn.getAttribute("data-run-id");
+    var csrf = btn.getAttribute("data-csrf") || "";
+    var body = new URLSearchParams();
+    body.set("input", raw);
+    goBtn.disabled = true;
+    errLine.textContent = "";
+    fetch("/console/runs/" + encodeURIComponent(id) + "/replay", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRF-Token": csrf,
+        "Accept": "application/json",
+      },
+      credentials: "same-origin",
+      body: body.toString(),
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          throw new Error("replay failed: " + resp.status + " " + t);
+        });
+      }
+      return resp.json();
+    }).then(function (data) {
+      goBtn.disabled = false;
+      close();
+      if (data && data.toast) {
+        document.dispatchEvent(new CustomEvent("console:toast", { detail: data.toast }));
+      }
+      if (data && data.redirect) window.location.assign(data.redirect);
+    }).catch(function (err) {
+      goBtn.disabled = false;
+      errLine.textContent = (err && err.message) || "replay failed";
+    });
+  });
+})();
 (function () {
   // Run signal: toggle the inline form, then POST name + optional JSON
   // payload as form-encoded to /console/runs/<id>/signal. CSRF token is

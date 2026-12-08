@@ -4868,3 +4868,114 @@ a.btn-primary:hover {
     gap: 2px 14px;
   }
 }
+
+
+/* ── Execution DAG & Queue-vs-Execution timing bar (Stage 3) ─────────── */
+.run-dag-card {
+  margin-bottom: var(--space-4);
+}
+.run-dag-wrap {
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--bg);
+}
+.run-dag-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.run-dag-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.run-dag-edge.is-skipped {
+  stroke-dasharray: 4 3;
+  opacity: 0.6;
+}
+.run-dag-arrow-fill {
+  fill: var(--text-muted);
+}
+.run-dag-node {
+  cursor: pointer;
+}
+.run-dag-rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  transition: stroke-color 120ms ease;
+}
+.run-dag-node:hover .run-dag-rect,
+.run-dag-node:focus-visible .run-dag-rect {
+  stroke: var(--accent);
+  stroke-width: 1.75;
+}
+.run-dag-status-completed .run-dag-rect {
+  stroke: var(--status-completed);
+}
+.run-dag-status-failed .run-dag-rect {
+  stroke: var(--status-failed);
+  stroke-width: 1.75;
+}
+.run-dag-status-running .run-dag-rect {
+  stroke: var(--status-running);
+}
+.run-dag-status-skipped .run-dag-rect {
+  stroke-dasharray: 4 3;
+  opacity: 0.72;
+}
+.run-dag-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+.run-dag-meta {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+.run-dag-status-failed .run-dag-meta {
+  fill: var(--status-failed);
+  font-weight: 500;
+}
+.run-dag-status-completed .run-dag-meta {
+  fill: var(--status-completed);
+}
+
+.run-timing-strip {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+.run-timing-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.run-timing-labels strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.run-timing-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+.run-timing-wait {
+  background: var(--status-pending);
+  min-width: 3px;
+}
+.run-timing-exec {
+  background: var(--status-completed);
+  min-width: 3px;
+}
+.run-timing-exec.run-timing-failed {
+  background: var(--status-failed);
+}
