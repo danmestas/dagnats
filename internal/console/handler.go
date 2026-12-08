@@ -808,6 +808,8 @@ func funcMap() template.FuncMap {
 		"tooltipAs":        tooltipAsHelper(),
 		"tooltipText":      tooltipTextHelper,
 		"tooltipID":        tooltipPopoverID,
+		"navGroup":         navGroupForSection,
+		"subTabs":          sectionSubTabs,
 	}
 }
 

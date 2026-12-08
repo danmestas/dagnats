@@ -125,12 +125,19 @@ func TestNavIA_navSetNoOpsItem(t *testing.T) {
 	for _, want := range []string{
 		`href="/console/metrics"`,
 		`href="/console/audit"`,
-		`href="/console/functions"`,
+		`href="/console/server"`,
+		`href="/console/workers"`,
 		"console-nav-glyph",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("nav missing %q", want)
 		}
+	}
+	// Functions is reached from the Workers workspace sub-tab bar.
+	rrW := httptest.NewRecorder()
+	h.ServeHTTP(rrW, httptest.NewRequest(http.MethodGet, "/console/workers", nil))
+	if !strings.Contains(rrW.Body.String(), `href="/console/functions"`) {
+		t.Errorf("workers workspace missing sub-tab href /console/functions")
 	}
 	for _, gone := range []string{
 		`href="/console/ops"`,
