@@ -1267,22 +1267,15 @@ body[data-theme="dark"] {
 }
 
 /*
- * DLQ row Actions column — inline-flex so the three buttons hug each
- * other on desktop; wrap to a two-row layout on narrow screens so the
- * pills never overflow the column. The destructive pair stays at the
- * front so the operator's eye lands on them first; Inspect sits last
- * as the escape hatch to the full detail page.
+ * DLQ row Actions column — kept single-line on all viewports because
+ * the enclosing .card scrolls horizontally on narrow screens. Order is
+ * Inspect -> Retry -> separated Discard.
  */
 .dlq-actions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-1);
   align-items: center;
-}
-@media (max-width: 600px) {
-  .dlq-actions { flex-direction: column; align-items: stretch; }
-  .dlq-actions .btn-sm { width: 100%; text-align: center;
-                         justify-content: center; }
 }
 
 /*
@@ -4745,10 +4738,18 @@ a.btn-primary:hover {
 
 /* Phone responsiveness: zero horizontal body scroll and no clipped header. */
 @media (max-width: 768px) {
+  html, body {
+    overflow-x: clip;
+  }
   .console-main {
     padding: 16px 14px 40px;
     max-width: 100vw;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+  .card {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
   }
   .console-header-inner {
     flex-wrap: wrap;
@@ -4978,4 +4979,111 @@ a.btn-primary:hover {
 }
 .run-timing-exec.run-timing-failed {
   background: var(--status-failed);
+}
+
+/* ── Logs correlation links, expandable attrs, and compact DLQ actions (Stage 4) ── */
+.logs-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: 8px;
+  font-size: 0.75rem;
+  vertical-align: baseline;
+}
+.logs-meta-link,
+.console-table tbody td .logs-meta-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.logs-meta-link:hover,
+.console-table tbody td .logs-meta-link:hover {
+  text-decoration: underline;
+}
+.logs-meta-tag {
+  color: var(--text-muted);
+}
+.logs-attrs {
+  margin-top: 4px;
+  font-size: 0.75rem;
+}
+.logs-attrs summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  user-select: none;
+}
+.logs-attrs summary:hover {
+  color: var(--text-primary);
+}
+.logs-attrs-pre {
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.75rem;
+}
+
+.dlq-table th,
+.dlq-table td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.dlq-table td:nth-child(3) {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dlq-table td:nth-child(6) {
+  font-size: 0.78rem;
+}
+.dlq-select-col {
+  width: 34px;
+  text-align: center;
+}
+.dlq-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dlq-actions .btn-sm {
+  padding: 4px 9px;
+  font-size: 0.78rem;
+}
+.dlq-action-discard {
+  margin-left: 8px;
+}
+.dlq-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.dlq-bulk-bar[hidden] {
+  display: none;
+}
+.dlq-bulk-count {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dlq-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#dlq-bulk-discard {
+  margin-left: 8px;
 }

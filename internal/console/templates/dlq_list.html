@@ -23,11 +23,29 @@
     </label>
   </form>
 
+  <div id="dlq-bulk-bar" class="dlq-bulk-bar" data-csrf-token="{{.CSRFToken}}" hidden>
+    <span id="dlq-bulk-count" class="dlq-bulk-count">0 selected</span>
+    <div class="dlq-bulk-actions">
+      <button type="button" id="dlq-bulk-retry" class="btn btn-sm btn-restorative"
+              data-dlq-bulk="retry"{{if .ReadOnly}} disabled aria-disabled="true" title="Console is read-only."{{end}}>
+        Retry selected
+      </button>
+      <button type="button" id="dlq-bulk-discard" class="btn btn-sm btn-destructive"
+              data-dlq-bulk="discard"{{if .ReadOnly}} disabled aria-disabled="true" title="Console is read-only."{{end}}>
+        Discard selected
+      </button>
+      <button type="button" id="dlq-bulk-clear" class="btn btn-sm btn-ghost">Clear</button>
+    </div>
+  </div>
+
   <div class="card">
     {{if .Rows}}
-    <table class="table console-table">
+    <table class="table console-table dlq-table">
       <thead>
         <tr>
+          <th class="dlq-select-col">
+            <input type="checkbox" id="dlq-select-all" aria-label="Select all DLQ entries">
+          </th>
           <th>Seq</th>
           <th>Reason</th>
           <th>Workflow</th>
@@ -56,4 +74,115 @@
 </section>
 
 {{template "dlq-action-modal" .}}
+<script>
+(function () {
+  var bar = document.getElementById("dlq-bulk-bar");
+  var tbody = document.getElementById("dlq-tbody");
+  if (!bar || !tbody) return;
+  var selectAll = document.getElementById("dlq-select-all");
+  var countEl = document.getElementById("dlq-bulk-count");
+  var retryBtn = document.getElementById("dlq-bulk-retry");
+  var discardBtn = document.getElementById("dlq-bulk-discard");
+  var clearBtn = document.getElementById("dlq-bulk-clear");
+  var csrfToken = bar.getAttribute("data-csrf-token") || "";
+
+  function allChecks() {
+    return Array.prototype.slice.call(tbody.querySelectorAll(".dlq-row-check"));
+  }
+  function selectedChecks() {
+    return allChecks().filter(function (cb) { return cb.checked; });
+  }
+  function syncBar() {
+    var all = allChecks();
+    var sel = selectedChecks();
+    bar.hidden = sel.length === 0;
+    if (countEl) {
+      countEl.textContent = sel.length + " selected";
+    }
+    if (selectAll) {
+      selectAll.checked = all.length > 0 && sel.length === all.length;
+      selectAll.indeterminate = sel.length > 0 && sel.length < all.length;
+    }
+  }
+  if (selectAll) {
+    selectAll.addEventListener("change", function () {
+      var want = !!selectAll.checked;
+      allChecks().forEach(function (cb) { cb.checked = want; });
+      syncBar();
+    });
+  }
+  tbody.addEventListener("change", function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains("dlq-row-check")) {
+      syncBar();
+    }
+  });
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      allChecks().forEach(function (cb) { cb.checked = false; });
+      syncBar();
+    });
+  }
+
+  function runBulk(action) {
+    var checks = selectedChecks();
+    if (action === "retry") {
+      checks = checks.filter(function (cb) {
+        return cb.getAttribute("data-body-preserved") !== "false";
+      });
+    }
+    var seqs = checks.map(function (cb) { return cb.value; });
+    if (seqs.length === 0 || typeof window.consoleOpenConfirm !== "function") return;
+    var word = action.toUpperCase();
+    var promptText = action === "discard"
+      ? "Discard " + seqs.length + " DLQ entries permanently (#" + seqs.join(", #") + "). This cannot be undone."
+      : "Retry " + seqs.length + " DLQ entries (#" + seqs.join(", #") + "). Each original input will start a fresh run.";
+    window.consoleOpenConfirm({
+      actionType: action,
+      word: word,
+      destructive: action === "discard",
+      prompt: promptText,
+      onConfirm: function () {
+        var headers = { "Accept": "application/json" };
+        if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+        var okCount = 0;
+        var failCount = 0;
+        var chain = Promise.resolve();
+        seqs.forEach(function (seq) {
+          chain = chain.then(function () {
+            return fetch("/console/dlq/" + encodeURIComponent(seq) + "/" + action, {
+              method: "POST",
+              headers: headers,
+              credentials: "same-origin",
+            }).then(function (resp) {
+              if (!resp.ok) { failCount += 1; return; }
+              okCount += 1;
+              var row = document.getElementById("dlq-row-" + seq);
+              if (row) row.remove();
+            }).catch(function () { failCount += 1; });
+          });
+        });
+        chain.then(function () {
+          syncBar();
+          var dlqCount = document.getElementById("dlq-count");
+          if (dlqCount) {
+            var remaining = allChecks().length;
+            dlqCount.textContent = String(remaining);
+            dlqCount.setAttribute("data-count", String(remaining));
+          }
+          document.dispatchEvent(new CustomEvent("console:toast", {
+            detail: {
+              level: failCount > 0 ? "error" : "info",
+              message: (action === "discard" ? "Discarded " : "Retried ") +
+                okCount + " of " + seqs.length + " DLQ entries" +
+                (failCount > 0 ? " (" + failCount + " failed)" : ""),
+            },
+          }));
+        });
+      },
+    });
+  }
+  if (retryBtn) retryBtn.addEventListener("click", function () { runBulk("retry"); });
+  if (discardBtn) discardBtn.addEventListener("click", function () { runBulk("discard"); });
+})();
+</script>
 {{end}}{{end}}

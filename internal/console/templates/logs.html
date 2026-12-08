@@ -128,7 +128,22 @@
             <span class="logs-trace-empty" aria-hidden="true">&mdash;</span>
             {{end}}
           </td>
-          <td class="logs-message" title="{{.Message}}">{{.Message}}</td>
+          <td class="logs-message" title="{{.Message}}">
+            <span class="logs-msg-text">{{.Message}}</span>
+            {{if or .RunID .WorkflowID .StepID}}
+            <span class="logs-meta">
+              {{if .RunID}}<a class="logs-meta-link mono" href="{{.RunHref}}">run:{{.RunIDShort}}</a>{{end}}
+              {{if .WorkflowID}}<a class="logs-meta-link mono" href="{{.WorkflowHref}}">wf:{{.WorkflowID}}</a>{{end}}
+              {{if .StepID}}<span class="logs-meta-tag mono">step:{{.StepID}}</span>{{end}}
+            </span>
+            {{end}}
+            {{if .AttrsJSON}}
+            <details class="logs-attrs">
+              <summary>attrs</summary>
+              <pre class="logs-attrs-pre mono">{{.AttrsJSON}}</pre>
+            </details>
+            {{end}}
+          </td>
         </tr>
         {{else}}
         <tr class="empty-row">

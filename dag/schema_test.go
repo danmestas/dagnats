@@ -109,6 +109,38 @@ func TestValidateSchemaTypeNumber(t *testing.T) {
 	}
 }
 
+func TestValidateSchemaTypeInteger(t *testing.T) {
+	schema := json.RawMessage(`{
+		"type": "object",
+		"required": ["batch_size"],
+		"properties": {
+			"batch_size": {"type": "integer"},
+			"quality": {"type": "integer"}
+		}
+	}`)
+
+	// Positive: whole numbers (positive, zero, negative) pass integer schema.
+	for _, valid := range []string{
+		`{"batch_size":500,"quality":85}`,
+		`{"batch_size":0,"quality":-1}`,
+	} {
+		if err := ValidateSchema(schema, json.RawMessage(valid)); err != nil {
+			t.Fatalf("integer payload %s should pass: %v", valid, err)
+		}
+	}
+
+	// Negative: fractional float, string, and boolean fail integer schema.
+	for _, invalid := range []string{
+		`{"batch_size":3.14}`,
+		`{"batch_size":"500"}`,
+		`{"batch_size":true}`,
+	} {
+		if err := ValidateSchema(schema, json.RawMessage(invalid)); err == nil {
+			t.Fatalf("payload %s should fail integer schema", invalid)
+		}
+	}
+}
+
 func TestValidateSchemaTypeNull(t *testing.T) {
 	schema := json.RawMessage(`{"type":"null"}`)
 

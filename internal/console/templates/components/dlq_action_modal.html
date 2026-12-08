@@ -165,6 +165,12 @@
       errLine.textContent = "type " + pending.word + " to confirm";
       return;
     }
+    if (typeof pending.onConfirm === "function") {
+      var cb = pending.onConfirm;
+      close();
+      cb();
+      return;
+    }
     var actionType = pending.actionType;
     var stay = !!pending.stay;
     if (pending.form) {
@@ -248,6 +254,22 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && modal.getAttribute("data-open")) close();
   });
+
+  // Expose a typed/simple confirm hook for multi-row workflows (e.g.
+  // bulk DLQ Retry/Discard) so every destructive action shares one
+  // modal and identical keyboard/typing constraints.
+  window.consoleOpenConfirm = function (opts) {
+    if (!opts || !opts.word || typeof opts.onConfirm !== "function") return;
+    pending = {
+      actionType: opts.actionType || "action",
+      word: opts.word,
+      simple: !!opts.simple,
+      onConfirm: opts.onConfirm,
+    };
+    open(opts.word, opts.target || "", opts.reason || "",
+      opts.reasonLabel || "", opts.prompt || "",
+      !!opts.destructive, !!opts.simple);
+  };
 })();
 </script>
 {{end}}

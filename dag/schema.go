@@ -3,10 +3,11 @@ package dag
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 )
 
 // ValidateSchema validates data against a JSON Schema subset.
-// Supports: type (string, number, boolean, object, array),
+// Supports: type (string, number, integer, boolean, object, array),
 // required, properties (nested). Returns nil if schema is nil.
 func ValidateSchema(
 	schema json.RawMessage, data json.RawMessage,
@@ -77,7 +78,20 @@ func validateNode(
 func checkType(
 	expected string, value any, path string,
 ) error {
+	if expected == "" {
+		panic("checkType: empty expected type")
+	}
+	if expected == "integer" {
+		if n, ok := value.(float64); ok &&
+			!math.IsNaN(n) && !math.IsInf(n, 0) &&
+			math.Trunc(n) == n {
+			return nil
+		}
+	}
 	actual := jsonType(value)
+	if actual == "" {
+		panic("checkType: empty actual type")
+	}
 	if actual != expected {
 		if path == "" {
 			path = "(root)"
