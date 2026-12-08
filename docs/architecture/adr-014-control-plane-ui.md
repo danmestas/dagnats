@@ -524,7 +524,7 @@ highest.
 The CLI doesn't get worse — it stays as the scripting/CI surface — but the
 operator now has a UI for the "I want to see what's happening" half of the job.
 
-Total scope: ~3,850 LOC including tests, ~77 KB of embedded vendored assets, 8
+Total scope: ~3,850 LOC including tests, ~90 KB gzipped of embedded vendored assets, 8
 PRs each independently mergeable, no new external runtime dependencies, one new
 release-time toolchain dep (Tailwind + esbuild standalones).
 
@@ -645,7 +645,7 @@ overwhelmingly common case while making the dangerous configuration (non-loopbac
   explicitly set `DAGNATS_HTTP_ADDR=0.0.0.0:8080`. This affects every HTTP
   surface dagnats exposes, not just `/console/*`: webhooks at `/hooks/`, the
   REST API, OpenAPI/Scalar at `/docs`, HTTP triggers at `/api/`.
-- ~77 KB of vendored asset surface area to maintain across upstream version
+- ~90 KB gzipped of vendored asset surface area to maintain across upstream version
   bumps. Mitigated by version-pinned refresh procedures in
   `internal/console/assets/README.md`.
 - Datastar is newer than HTMX. Production lore and Stack Overflow answers are

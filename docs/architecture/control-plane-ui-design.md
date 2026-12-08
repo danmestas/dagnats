@@ -209,12 +209,10 @@ Mount everything under `/console/`. The choice of "console" over "admin" is deli
 /console/help                   Quick reference + link to /docs
 
 # Asset paths
-/console/assets/htmx.min.js
-/console/assets/pico.min.css
-/console/assets/app.css
-/console/assets/app.js
+/console/assets/console.js
+/console/assets/basecoat.css
 /console/assets/uplot.min.js
-/console/assets/preact.standalone.js   # only loaded on /console/runs/<id>
+/console/assets/app.css
 
 # SSE streams
 /console/sse/runs                       Active-runs delta stream
@@ -570,7 +568,7 @@ The plan splits along the dx-audit leverage ranking. Each PR closes a leverage t
 ### Total scope estimate
 
 - ~3,850 LOC including tests (modestly less than the HTMX plan because Datastar collapses the fragment-fetch-on-SSE pattern into a single round trip)
-- ~77 KB of embedded vendored assets
+- ~90 KB gzipped of embedded vendored assets
 - 8 PRs, each independently mergeable
 - No new external runtime dependencies beyond what's vendored. One new release-time toolchain dep (Node.js + Tailwind), exercised only when refreshing the Basecoat CSS
 - Estimated 2-3 weeks of focused contributor time
