@@ -436,13 +436,13 @@ func ValidateRunOutput(def WorkflowDef, steps map[string]StepState) (string, err
 ValidateRunOutput checks the run's final output against the workflow's OutputSchema. The final output is the output of every terminal step \(one no other step depends on\) that completed with a non\-empty output; each must match. Returns the offending step ID with the violation \(path \+ reason\). A def without a schema, or terminal steps that produced no output \(skipped, or void\), pass.
 
 <a name="ValidateSchema"></a>
-## func [ValidateSchema](<https://github.com/danmestas/dagnats/blob/main/dag/schema.go#L11-L13>)
+## func [ValidateSchema](<https://github.com/danmestas/dagnats/blob/main/dag/schema.go#L12-L14>)
 
 ```go
 func ValidateSchema(schema json.RawMessage, data json.RawMessage) error
 ```
 
-ValidateSchema validates data against a JSON Schema subset. Supports: type \(string, number, boolean, object, array\), required, properties \(nested\). Returns nil if schema is nil.
+ValidateSchema validates data against a JSON Schema subset. Supports: type \(string, number, integer, boolean, object, array\), required, properties \(nested\). Returns nil if schema is nil.
 
 <a name="AgentLoopConfig"></a>
 ## type [AgentLoopConfig](<https://github.com/danmestas/dagnats/blob/main/dag/types.go#L195-L201>)
