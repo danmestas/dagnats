@@ -148,12 +148,28 @@ func TestNavBadgePlaceholdersInLayout(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, key := range []string{
-		"workflows", "functions", "workers", "triggers", "runs",
-		"dlq", "connections", "streams", "consumers", "kv",
+		"workflows", "workers", "triggers", "runs", "dlq", "kv",
 	} {
 		if !strings.Contains(body, `data-nav-count="`+key+`"`) {
-			t.Errorf("layout missing nav badge placeholder for %q", key)
+			t.Errorf("layout missing rail nav badge placeholder for %q", key)
 		}
+	}
+	// Grouped sub-tab counts render on their parent workspace pages.
+	recCluster := httptest.NewRecorder()
+	h.ServeHTTP(recCluster, httptest.NewRequest(
+		http.MethodGet, "/console/server", nil,
+	))
+	for _, key := range []string{"services", "connections", "streams", "consumers"} {
+		if !strings.Contains(recCluster.Body.String(), `data-nav-count="`+key+`"`) {
+			t.Errorf("cluster sub-tabs missing nav badge placeholder for %q", key)
+		}
+	}
+	recWorkers := httptest.NewRecorder()
+	h.ServeHTTP(recWorkers, httptest.NewRequest(
+		http.MethodGet, "/console/workers", nil,
+	))
+	if !strings.Contains(recWorkers.Body.String(), `data-nav-count="functions"`) {
+		t.Errorf("workers sub-tabs missing nav badge placeholder for functions")
 	}
 	// Services is now a real route + data source, so it carries a badge
 	// placeholder like the other System-group items (verified in

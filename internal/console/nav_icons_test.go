@@ -74,7 +74,7 @@ func TestNavIcons_linksAreLabelled(t *testing.T) {
 	for _, want := range []string{
 		`aria-label="Dashboard"`,
 		`aria-label="DLQ"`,
-		`aria-label="Connections"`,
+		`aria-label="Cluster"`,
 		`title="Dashboard"`,
 		`title="DLQ"`,
 	} {

@@ -473,13 +473,13 @@ func TestTracesNavItemPresent(t *testing.T) {
 	fake := newFakeDS()
 	h := mountWithFake(t, fake)
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/console/", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/console/logs", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, `href="/console/traces"`) {
-		t.Errorf("layout missing Traces nav link")
+		t.Errorf("observability workspace missing Traces sub-tab link")
 	}
 	// Negative: no traces nav-count badge (no cheap honest count exists).
 	if strings.Contains(body, `data-nav-count="traces"`) {

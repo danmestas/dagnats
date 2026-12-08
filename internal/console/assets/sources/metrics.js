@@ -48,17 +48,15 @@
   }
 
   const STROKES = {
-    "paper-indigo": "#4f63b4",
-    "warm-clay": "#b76a4a",
-    "muted-rust": "#8a3d2e",
+    "paper-indigo": "#3b82f6",
+    "warm-clay": "#d99b26",
+    "muted-rust": "#e55353",
     "paper-stripe": "#bcb8a9",
     "warm-near-black": "#2b261f",
     "warm-cream": "#f7f1e3",
-    // Axis ticks + value labels. The console renders on a dark canvas,
-    // so the old warm-near-black axis stroke was invisible (dark-on-
-    // dark). A warm light gray keeps the axis legible without competing
-    // with the series colors or the paper-stripe grid.
-    "axis-text": "#b0a99c",
+    // Axis ticks + value labels. Neutral muted zinc keeps axes legible
+    // in both light and dark modes without competing with series lines.
+    "axis-text": "#8b939f",
   };
 
   // Mapping from a tile's data-metric to the chart-id that depends on it.
@@ -218,7 +216,7 @@
           continue;
         }
         ctx.save();
-        ctx.fillStyle = "rgba(79, 99, 180, " + opacity.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(59, 130, 246, " + opacity.toFixed(3) + ")";
         ctx.beginPath();
         ctx.arc(px, py, 7, 0, Math.PI * 2);
         ctx.fill();

@@ -1771,7 +1771,7 @@ body[data-theme="dark"] {
 .console-grid-metrics {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   margin: var(--space-3) 0 var(--space-5) 0;
 }
 .console-metric-tile {
@@ -1937,13 +1937,13 @@ body[data-theme="dark"] {
   background: var(--accent);
 }
 .console-chart-stroke-paper-indigo {
-  background: #4f63b4;
+  background: #3b82f6;
 }
 .console-chart-stroke-warm-clay {
-  background: #b76a4a;
+  background: #d99b26;
 }
 .console-chart-stroke-muted-rust {
-  background: #8a3d2e;
+  background: #e55353;
 }
 
 .console-chart-legend-anomaly {
@@ -1951,7 +1951,7 @@ body[data-theme="dark"] {
 }
 .console-chart-legend-anomaly-swatch {
   background: transparent;
-  border: 1.5px solid #8a3d2e;
+  border: 1.5px solid #e55353;
   border-radius: 50%;
   width: 10px;
   height: 10px;
@@ -4774,5 +4774,97 @@ a.btn-primary:hover {
   }
   .dashboard-tile-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ── Consolidated rail, pinned Cmd+K trigger, and workspace sub-tabs (Stage 2) ── */
+.sidebar-cmdk-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  margin: 4px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+.sidebar-cmdk-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.sidebar-cmdk-label {
+  flex: 1;
+  text-align: left;
+}
+.sidebar-cmdk-kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.console-header[aria-expanded="false"] .sidebar-cmdk-label,
+.console-header[aria-expanded="false"] .sidebar-cmdk-kbd {
+  display: none;
+}
+.console-header[aria-expanded="false"] .sidebar-cmdk-btn {
+  justify-content: center;
+  padding: 7px 0;
+}
+
+/* Horizontal sub-tab strip for grouped workspaces (Cluster, Observability,
+   Workers, Runs, Config). */
+.console-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--border);
+  margin: -8px 0 22px;
+  padding: 0;
+}
+.console-subtab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 2px 10px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.console-subtab:hover {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.console-subtab.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+  font-weight: 600;
+}
+.console-subtab-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .sidebar-cmdk-btn {
+    display: none;
+  }
+  .console-subtabs {
+    margin: 0 0 16px;
+    gap: 2px 14px;
   }
 }

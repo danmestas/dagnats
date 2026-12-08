@@ -49,30 +49,28 @@
           <span class="sidebar-collapse-icon" aria-hidden="true"></span>
         </button>
       </div>
+      <button type="button" id="sidebar-cmdk-trigger"
+              class="sidebar-cmdk-btn"
+              aria-label="Open command palette">
+        <svg class="sidebar-cmdk-icon" width="14" height="14" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="sidebar-cmdk-label">Search&hellip;</span>
+        <kbd class="sidebar-cmdk-kbd">&#8984;K</kbd>
+      </button>
+      {{$grp := navGroup .Section}}
       <nav class="console-nav console-nav-desktop" aria-label="primary">
-        <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq .Section "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
-        <div class="console-nav-group" aria-hidden="true">Inventory</div>
-        <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq .Section "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span><span class="console-nav-badge" data-nav-count="workflows" hidden></span></a>
-        <a href="/console/functions" aria-label="Functions" title="Functions" class="console-nav-glyph-link {{if eq .Section "functions"}}is-active{{end}}">{{template "nav-icon-functions"}}<span class="console-nav-label">Functions</span><span class="console-nav-badge" data-nav-count="functions" hidden></span></a>
-        <a href="/console/workers"   aria-label="Workers" title="Workers" class="console-nav-glyph-link {{if eq .Section "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span><span class="console-nav-badge" data-nav-count="workers" hidden></span></a>
-        <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq .Section "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span><span class="console-nav-badge" data-nav-count="triggers" hidden></span></a>
-        <div class="console-nav-group" aria-hidden="true">Activity</div>
-        <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq .Section "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span><span class="console-nav-badge" data-nav-count="runs" hidden></span></a>
-        <a href="/console/agents"    aria-label="Agent runtimes" title="Agent runtimes" class="console-nav-glyph-link {{if eq .Section "agents"}}is-active{{end}}">{{template "nav-icon-agents"}}<span class="console-nav-label">Agents</span></a>
-        <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq .Section "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span><span class="console-nav-badge" data-nav-count="dlq" hidden></span></a>
-        <a href="/console/traces"    aria-label="Traces" title="Traces" class="console-nav-glyph-link {{if eq .Section "traces"}}is-active{{end}}">{{template "nav-icon-traces"}}<span class="console-nav-label">Traces</span></a>
-        <a href="/console/logs"      aria-label="Logs" title="Logs" class="console-nav-glyph-link {{if eq .Section "logs"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Logs</span></a>
-        <a href="/console/metrics"   aria-label="Metrics" title="Metrics" class="console-nav-glyph-link {{if eq .Section "metrics"}}is-active{{end}}">{{template "nav-icon-metrics"}}<span class="console-nav-label">Metrics</span></a>
+        <div class="console-nav-group" aria-hidden="true">Operate</div>
+        <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq $grp "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
+        <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq $grp "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span><span class="console-nav-badge" data-nav-count="runs" hidden></span></a>
+        <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq $grp "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span><span class="console-nav-badge" data-nav-count="dlq" hidden></span></a>
+        <a href="/console/logs"      aria-label="Observability" title="Logs, Traces, Metrics" class="console-nav-glyph-link {{if eq $grp "observability"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Observability</span></a>
+        <div class="console-nav-group" aria-hidden="true">Build</div>
+        <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq $grp "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span><span class="console-nav-badge" data-nav-count="workflows" hidden></span></a>
+        <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq $grp "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span><span class="console-nav-badge" data-nav-count="triggers" hidden></span></a>
+        <a href="/console/workers"   aria-label="Workers" title="Workers and Functions" class="console-nav-glyph-link {{if eq $grp "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span><span class="console-nav-badge" data-nav-count="workers" hidden></span></a>
         <div class="console-nav-group" aria-hidden="true">System</div>
-        <a href="/console/server"    aria-label="Server" title="Server" class="console-nav-glyph-link {{if eq .Section "server"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Server</span></a>
-        <a href="/console/services"  aria-label="Services" title="Services" class="console-nav-glyph-link {{if eq .Section "services"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Services</span><span class="console-nav-badge" data-nav-count="services" hidden></span></a>
-        <a href="/console/connections" aria-label="Connections" title="Connections" class="console-nav-glyph-link {{if eq .Section "connections"}}is-active{{end}}">{{template "nav-icon-connections"}}<span class="console-nav-label">Connections</span><span class="console-nav-badge" data-nav-count="connections" hidden></span></a>
-        <a href="/console/streams"   aria-label="Streams" title="Streams" class="console-nav-glyph-link {{if eq .Section "streams"}}is-active{{end}}">{{template "nav-icon-streams"}}<span class="console-nav-label">Streams</span><span class="console-nav-badge" data-nav-count="streams" hidden></span></a>
-        <a href="/console/consumers" aria-label="Consumers" title="Consumers" class="console-nav-glyph-link {{if eq .Section "consumers"}}is-active{{end}}">{{template "nav-icon-consumers"}}<span class="console-nav-label">Consumers</span><span class="console-nav-badge" data-nav-count="consumers" hidden></span></a>
-        <a href="/console/concurrency" aria-label="Concurrency" title="Concurrency" class="console-nav-glyph-link {{if eq .Section "concurrency"}}is-active{{end}}">{{template "nav-icon-concurrency"}}<span class="console-nav-label">Concurrency</span></a>
-        <a href="/console/kv"        aria-label="KV" title="KV" class="console-nav-glyph-link {{if eq .Section "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span><span class="console-nav-badge" data-nav-count="kv" hidden></span></a>
-        <a href="/console/audit"     aria-label="Audit" title="Audit" class="console-nav-glyph-link {{if eq .Section "audit"}}is-active{{end}}">{{template "nav-icon-audit"}}<span class="console-nav-label">Audit</span></a>
-        <a href="/console/config"    aria-label="Config" title="Config" class="console-nav-glyph-link {{if eq .Section "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
+        <a href="/console/server"    aria-label="Cluster" title="Server, Services, Streams, Consumers, Concurrency" class="console-nav-glyph-link {{if eq $grp "cluster"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Cluster</span></a>
+        <a href="/console/kv"        aria-label="KV" title="KV Inspector" class="console-nav-glyph-link {{if eq $grp "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span><span class="console-nav-badge" data-nav-count="kv" hidden></span></a>
+        <a href="/console/config"    aria-label="Config" title="Config and Audit" class="console-nav-glyph-link {{if eq $grp "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
       </nav>
       <details class="console-nav-mobile" aria-label="primary navigation">
         <summary class="console-nav-mobile-toggle" aria-label="Open navigation menu">
@@ -80,29 +78,19 @@
           <span class="console-visually-hidden">Menu</span>
         </summary>
         <nav class="console-nav-mobile-panel" aria-label="primary">
-          <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq .Section "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
-          <div class="console-nav-group" aria-hidden="true">Inventory</div>
-          <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq .Section "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span></a>
-          <a href="/console/functions" aria-label="Functions" title="Functions" class="console-nav-glyph-link {{if eq .Section "functions"}}is-active{{end}}">{{template "nav-icon-functions"}}<span class="console-nav-label">Functions</span></a>
-          <a href="/console/workers"   aria-label="Workers" title="Workers" class="console-nav-glyph-link {{if eq .Section "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span></a>
-          <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq .Section "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span></a>
-          <div class="console-nav-group" aria-hidden="true">Activity</div>
-          <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq .Section "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span></a>
-          <a href="/console/agents"    aria-label="Agent runtimes" title="Agent runtimes" class="console-nav-glyph-link {{if eq .Section "agents"}}is-active{{end}}">{{template "nav-icon-agents"}}<span class="console-nav-label">Agents</span></a>
-          <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq .Section "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span></a>
-          <a href="/console/traces"    aria-label="Traces" title="Traces" class="console-nav-glyph-link {{if eq .Section "traces"}}is-active{{end}}">{{template "nav-icon-traces"}}<span class="console-nav-label">Traces</span></a>
-          <a href="/console/logs"      aria-label="Logs" title="Logs" class="console-nav-glyph-link {{if eq .Section "logs"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Logs</span></a>
-          <a href="/console/metrics"   aria-label="Metrics" title="Metrics" class="console-nav-glyph-link {{if eq .Section "metrics"}}is-active{{end}}">{{template "nav-icon-metrics"}}<span class="console-nav-label">Metrics</span></a>
+          <div class="console-nav-group" aria-hidden="true">Operate</div>
+          <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq $grp "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
+          <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq $grp "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span></a>
+          <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq $grp "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span></a>
+          <a href="/console/logs"      aria-label="Observability" title="Observability" class="console-nav-glyph-link {{if eq $grp "observability"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Observability</span></a>
+          <div class="console-nav-group" aria-hidden="true">Build</div>
+          <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq $grp "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span></a>
+          <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq $grp "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span></a>
+          <a href="/console/workers"   aria-label="Workers" title="Workers" class="console-nav-glyph-link {{if eq $grp "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span></a>
           <div class="console-nav-group" aria-hidden="true">System</div>
-          <a href="/console/server"    aria-label="Server" title="Server" class="console-nav-glyph-link {{if eq .Section "server"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Server</span></a>
-          <a href="/console/services"  aria-label="Services" title="Services" class="console-nav-glyph-link {{if eq .Section "services"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Services</span></a>
-          <a href="/console/connections" aria-label="Connections" title="Connections" class="console-nav-glyph-link {{if eq .Section "connections"}}is-active{{end}}">{{template "nav-icon-connections"}}<span class="console-nav-label">Connections</span></a>
-          <a href="/console/streams"   aria-label="Streams" title="Streams" class="console-nav-glyph-link {{if eq .Section "streams"}}is-active{{end}}">{{template "nav-icon-streams"}}<span class="console-nav-label">Streams</span></a>
-          <a href="/console/consumers" aria-label="Consumers" title="Consumers" class="console-nav-glyph-link {{if eq .Section "consumers"}}is-active{{end}}">{{template "nav-icon-consumers"}}<span class="console-nav-label">Consumers</span></a>
-          <a href="/console/concurrency" aria-label="Concurrency" title="Concurrency" class="console-nav-glyph-link {{if eq .Section "concurrency"}}is-active{{end}}">{{template "nav-icon-concurrency"}}<span class="console-nav-label">Concurrency</span></a>
-          <a href="/console/kv"        aria-label="KV" title="KV" class="console-nav-glyph-link {{if eq .Section "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span></a>
-          <a href="/console/audit"     aria-label="Audit" title="Audit" class="console-nav-glyph-link {{if eq .Section "audit"}}is-active{{end}}">{{template "nav-icon-audit"}}<span class="console-nav-label">Audit</span></a>
-          <a href="/console/config"    aria-label="Config" title="Config" class="console-nav-glyph-link {{if eq .Section "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
+          <a href="/console/server"    aria-label="Cluster" title="Cluster" class="console-nav-glyph-link {{if eq $grp "cluster"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Cluster</span></a>
+          <a href="/console/kv"        aria-label="KV" title="KV" class="console-nav-glyph-link {{if eq $grp "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span></a>
+          <a href="/console/config"    aria-label="Config" title="Config" class="console-nav-glyph-link {{if eq $grp "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
         </nav>
       </details>
       <div class="console-header-utils">
@@ -139,6 +127,16 @@
     </div>
   </header>
   <main class="console-main">
+    {{with subTabs .Section}}
+    <nav class="console-subtabs" aria-label="Workspace views">
+      {{range .}}
+      <a href="{{.Href}}" class="console-subtab {{if .Active}}is-active{{end}}"{{if .Active}} aria-current="page"{{end}}>
+        <span>{{.Label}}</span>
+        {{if .CountKey}}<span class="console-subtab-count" data-nav-count="{{.CountKey}}" hidden></span>{{end}}
+      </a>
+      {{end}}
+    </nav>
+    {{end}}
     {{if .ReadOnly}}
     <div class="console-readonly-banner" role="status">
       <strong>Read-only mode</strong>
@@ -156,5 +154,16 @@
   </div>
   {{template "command-palette" .}}
   <div id="sheet-outlet"></div>
+  <script>
+    (function () {
+      var trigger = document.getElementById("sidebar-cmdk-trigger");
+      if (!trigger) return;
+      trigger.addEventListener("click", function () {
+        document.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "k", metaKey: true, bubbles: true
+        }));
+      });
+    })();
+  </script>
 </body>
 </html>{{end}}
