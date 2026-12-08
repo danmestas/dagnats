@@ -1,16 +1,12 @@
-// data_cell_typography_test.go pins remediation theme T3 — the
-// data-cell typography + semantic coloring that matches the MagicPath
-// prototype: IoskeleyMono (the --font-mono face) on every data table
-// cell, and honest red/amber emphasis only where a real value signals a
-// problem.
+// data_cell_typography_test.go pins the console's data-cell typography
+// and semantic coloring: proportional IBM Plex Sans with tabular numerals
+// on table body cells, monospace reserved for IDs/code/deflist values,
+// and honest red/amber emphasis only where a real value signals a problem.
 //
 // Methodology:
 //   - CSS check reads the embedded app.css and asserts the shared rule
-//     `.console-table tbody td { font-family: var(--font-mono); }`
-//     exists so all data cells render in the mono face, and that the
-//     status color helpers (.status-failed red, .status-pending amber)
-//     are still defined to back the semantic cell coloring. Pure string
-//     assertions, no NATS.
+//     `.console-table tbody td { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }`
+//     plus `.console-deflist dd` readability and status color helpers.
 //   - Template checks render the consumers + task-types pages through
 //     the fakeDataSource + mountWithFake helpers and assert the
 //     conditional semantic class is emitted ONLY when the seeded value
@@ -51,23 +47,17 @@ func TestAppCSS_dataCellsRenderMono(t *testing.T) {
 		t.Fatalf("read app.css: %v", err)
 	}
 	css := normalizeWhitespace(string(body))
-	// The deep fix: every data table cell inherits the mono face so IDs,
-	// counts, durations, timestamps, and statuses all render in
-	// IoskeleyMono — not the proportional sans the cells used before.
-	want := ".console-table tbody td { font-family: var(--font-mono); }"
+	// Table data cells use proportional sans with tabular numerals for
+	// clean scanning; monospace is reserved strictly for IDs, subjects,
+	// code, and JSON via explicit .mono / .console-mono / .console-id-cell.
+	want := ".console-table tbody td { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }"
 	if !strings.Contains(css, want) {
-		t.Errorf("app.css missing the data-cell mono rule %q", want)
+		t.Errorf("app.css missing proportional tabular table rule %q", want)
 	}
-	// Definition-list value cells (Server identity + capacity, dlq/trigger
-	// detail) are data too — they must render mono via .console-deflist dd,
-	// not only <table> cells (the gap that left the Server page in sans).
 	wantDL := ".console-deflist dd { margin: 0; font-family: var(--font-mono); color: var(--text-primary); }"
 	if !strings.Contains(css, wantDL) {
 		t.Errorf("app.css missing the deflist data-cell mono rule %q", wantDL)
 	}
-	// The semantic color helpers must stay defined — the templates color
-	// failure/alarm cells by reusing these, not by inventing parallel
-	// classes.
 	for _, sub := range []string{
 		".status-failed { color: var(--status-failed); }",
 		".status-pending { color: var(--status-pending); }",

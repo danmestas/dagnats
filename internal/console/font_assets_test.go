@@ -14,8 +14,7 @@
 //     sees the system fallback with no warning.
 //   - CSS wiring check: app.css references the mono + spark faces at
 //     the /console/assets/fonts/ paths the handler serves, and
-//     --font-mono lists IoskeleyMono ahead of IBM Plex Mono and the
-//     system stack (the IBM Plex faces stay embedded as the fallback).
+//     --font-mono uses IBM Plex Mono with the system monospace fallback.
 //
 // The typography assets land at:
 //   - assets/fonts/ibm-plex-mono-latin-regular.woff2  (fallback)
@@ -186,19 +185,16 @@ func TestAppCSS_referencesTypographyFaces(t *testing.T) {
 	}
 	css := string(body)
 	wantSubs := []string{
-		// IoskeleyMono is the primary data face: its @font-face must
-		// be declared, both weights served from the fonts path, and
-		// --font-mono must list it ahead of IBM Plex Mono + the system
-		// stack so the subset face wins on identifier elements.
-		`font-family: "IoskeleyMono"`,
-		`/console/assets/fonts/ioskeley-mono-latin-regular.woff2`,
-		`/console/assets/fonts/ioskeley-mono-latin-bold.woff2`,
-		`--font-mono: "IoskeleyMono"`,
-		// IBM Plex Mono stays embedded + referenced as the fallback
-		// face behind IoskeleyMono.
+		// IBM Plex Mono is the primary code/ID monospace face: clean,
+		// wide-set, and paired with IBM Plex Sans for proportional UI.
 		`font-family: "IBM Plex Mono"`,
 		`/console/assets/fonts/ibm-plex-mono-latin-regular.woff2`,
 		`/console/assets/fonts/ibm-plex-mono-latin-bold.woff2`,
+		`--font-mono: "IBM Plex Mono"`,
+		// IoskeleyMono remains vendored as an optional embedded font.
+		`font-family: "IoskeleyMono"`,
+		`/console/assets/fonts/ioskeley-mono-latin-regular.woff2`,
+		`/console/assets/fonts/ioskeley-mono-latin-bold.woff2`,
 		// Datatype drives inline OpenType-ligature sparklines via the
 		// --font-spark token + the .console-spark class.
 		`font-family: "Datatype"`,

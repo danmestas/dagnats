@@ -100,88 +100,102 @@
 
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont,
                "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-mono: "IoskeleyMono", "IBM Plex Mono", ui-monospace, SFMono-Regular,
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular,
                "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* Datatype face for inline OpenType-ligature sparklines. */
   --font-spark: "Datatype", var(--font-mono);
-  /* Shims for legacy refs scattered in this file. Foundation PR
-     collapses display/serif/body all onto the sans face per ADR-015
-     (no editorial typography in console). Selectors will be cleaned
-     up to use --font-sans directly in a follow-up. */
   --font-display: var(--font-sans);
   --font-serif:   var(--font-sans);
   --font-body:    var(--font-sans);
 
-  /* Light palette — operator-first functional, GitHub-Light reference. */
-  --bg:               #FFFFFF;
-  --surface:          #F6F8FA;
-  --border:           #D0D7DE;
-  --text-primary:     #1F2328;
-  --text-secondary:   #59636E;
-  --accent:           #117E68;
-  --accent-soft:      rgba(17, 126, 104, 0.10);
+  /* Light palette — calm neutral zinc/slate (Linear / Vercel inspired).
+     Restrained cobalt for links and focus; monochrome ink for primary CTAs;
+     muted clinical colors strictly for status indicators and real failures. */
+  --bg:               #FAFAFA;
+  --surface:          #FFFFFF;
+  --surface-subtle:   #F4F4F5;
+  --border:           #E4E4E7;
+  --border-strong:    #D4D4D8;
+  --text-primary:     #18181B;
+  --text-secondary:   #52525B;
+  --text-muted:       #71717A;
+  --accent:           #2563EB;
+  --accent-soft:      rgba(37, 99, 235, 0.08);
+  --btn-primary-bg:   #18181B;
+  --btn-primary-fg:   #FFFFFF;
 
-  --status-completed: #2E9D58;
-  --status-running:   #0969DA;
-  --status-failed:    #D14A52;
-  --status-skipped:   #6E7781;
-  --status-pending:   #9A6700;
+  --status-completed: #15803D;
+  --status-running:   #2563EB;
+  --status-failed:    #DC2626;
+  --status-skipped:   #71717A;
+  --status-pending:   #B45309;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg:             #0B0D10;
-    --surface:        #14181D;
-    --border:         #232A33;
-    --text-primary:   #E6E9EE;
-    --text-secondary: #8B939F;
-    --accent:         #4EC9B0;
-    --accent-soft:    rgba(78, 201, 176, 0.14);
+    --bg:             #0A0A0B;
+    --surface:        #111113;
+    --surface-subtle: #18181B;
+    --border:         #232327;
+    --border-strong:  #323238;
+    --text-primary:   #EDEDEF;
+    --text-secondary: #A1A1AA;
+    --text-muted:     #71717A;
+    --accent:         #60A5FA;
+    --accent-soft:    rgba(96, 165, 250, 0.12);
+    --btn-primary-bg: #EDEDEF;
+    --btn-primary-fg: #0A0A0B;
 
-    --status-completed: #62C875;
-    --status-running:   #58A6FF;
-    --status-failed:    #FF8A93;
-    --status-skipped:   #8B949E;
-    --status-pending:   #D29922;
+    --status-completed: #34B27B;
+    --status-running:   #60A5FA;
+    --status-failed:    #E55353;
+    --status-skipped:   #71717A;
+    --status-pending:   #D99B26;
   }
 }
 
-/* Operator-explicit overrides — beat the system preference.
-   The theme attribute lives on <html> so html and body share the
-   palette. body[data-theme] selectors stay as fallbacks for any
-   legacy markup that still sets the attribute on body. */
 html[data-theme="light"],
 body[data-theme="light"] {
-  --bg:               #FFFFFF;
-  --surface:          #F6F8FA;
-  --border:           #D0D7DE;
-  --text-primary:     #1F2328;
-  --text-secondary:   #59636E;
-  --accent:           #117E68;
-  --accent-soft:      rgba(17, 126, 104, 0.10);
+  --bg:               #FAFAFA;
+  --surface:          #FFFFFF;
+  --surface-subtle:   #F4F4F5;
+  --border:           #E4E4E7;
+  --border-strong:    #D4D4D8;
+  --text-primary:     #18181B;
+  --text-secondary:   #52525B;
+  --text-muted:       #71717A;
+  --accent:           #2563EB;
+  --accent-soft:      rgba(37, 99, 235, 0.08);
+  --btn-primary-bg:   #18181B;
+  --btn-primary-fg:   #FFFFFF;
 
-  --status-completed: #2E9D58;
-  --status-running:   #0969DA;
-  --status-failed:    #D14A52;
-  --status-skipped:   #6E7781;
-  --status-pending:   #9A6700;
+  --status-completed: #15803D;
+  --status-running:   #2563EB;
+  --status-failed:    #DC2626;
+  --status-skipped:   #71717A;
+  --status-pending:   #B45309;
 }
 
 html[data-theme="dark"],
 body[data-theme="dark"] {
-  --bg:             #0B0D10;
-  --surface:        #14181D;
-  --border:         #232A33;
-  --text-primary:   #E6E9EE;
-  --text-secondary: #8B939F;
-  --accent:         #4EC9B0;
-  --accent-soft:    rgba(78, 201, 176, 0.14);
+  --bg:             #0A0A0B;
+  --surface:        #111113;
+  --surface-subtle: #18181B;
+  --border:         #232327;
+  --border-strong:  #323238;
+  --text-primary:   #EDEDEF;
+  --text-secondary: #A1A1AA;
+  --text-muted:     #71717A;
+  --accent:         #60A5FA;
+  --accent-soft:    rgba(96, 165, 250, 0.12);
+  --btn-primary-bg: #EDEDEF;
+  --btn-primary-fg: #0A0A0B;
 
-  --status-completed: #62C875;
-  --status-running:   #58A6FF;
-  --status-failed:    #FF8A93;
-  --status-skipped:   #8B949E;
-  --status-pending:   #D29922;
+  --status-completed: #34B27B;
+  --status-running:   #60A5FA;
+  --status-failed:    #E55353;
+  --status-skipped:   #71717A;
+  --status-pending:   #D99B26;
 }
 
 html, body {
@@ -3104,15 +3118,13 @@ body[data-theme="dark"] code {
   background: transparent;
 }
 
-/* Data-cell typography (theme T3). The MagicPath prototype renders
- * every table data cell — IDs, counts, durations, timestamps,
- * statuses — in the IoskeleyMono (--font-mono) face. Default all
- * body cells to mono; genuinely prose cells (long error messages,
- * descriptions) opt back out by tagging the cell .muted, which the
- * rule below returns to the proportional sans face. Header cells
- * (thead th) stay sans — they are labels, not data. */
+/* Data-cell typography: proportional sans with tabular numerals for
+ * crisp scanning and aligned counts/durations/timestamps. Monospace is
+ * reserved strictly for code, IDs, NATS subjects, and payloads via
+ * .console-mono / .mono / .console-id-cell. */
 .console-table tbody td {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .console-table tbody td.muted {
   font-family: var(--font-sans);
@@ -3417,7 +3429,7 @@ body[data-theme="dark"] code {
   flex: 0 0 auto;
 }
 .console-section-meta {
-  margin-top: calc(var(--space-2) * -1);
+  margin-top: var(--space-2);
   margin-bottom: var(--space-3);
   color: var(--text-secondary);
 }
@@ -3808,60 +3820,44 @@ body[data-theme="dark"] code {
 .config-modepill,
 .config-pill {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  padding: var(--space-1) var(--space-2);
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
 }
 .config-modepill.is-active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--text-primary);
+  background: transparent;
   font-weight: 600;
 }
-/* Read-only segmented auth-mode INDICATOR. The pills are joined into
-   one connected button-group LOOK (shared borders, only the ends are
-   rounded) so it reads as a single segmented display — but it is a
-   read-only indicator, so it carries no pointer cursor and no hover
-   state. The .config-modegroup-annotation says so in words. */
+/* Read-only auth-mode indicator: plain text list with the active mode
+   emphasized, avoiding segmented-button false affordances. */
 .config-modegroup {
   display: inline-flex;
-  align-items: stretch;
-  isolation: isolate;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 .config-modegroup .config-modepill {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   border-radius: 0;
-  margin-left: -1px;
+  margin-left: 0;
   cursor: default;
 }
-.config-modegroup .config-modepill:first-child {
-  margin-left: 0;
-  border-top-left-radius: var(--radius-button, 4px);
-  border-bottom-left-radius: var(--radius-button, 4px);
-}
-.config-modegroup .config-modepill:last-child {
-  border-top-right-radius: var(--radius-button, 4px);
-  border-bottom-right-radius: var(--radius-button, 4px);
-}
-/* Active segment lifts above its neighbours so its accent border isn't
-   clipped by the shared -1px overlap. */
 .config-modegroup .config-modepill.is-active {
   z-index: 1;
 }
 .config-modegroup-annotation {
   font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-style: italic;
+  font-size: 0.75rem;
+  font-style: normal;
+  color: var(--text-muted);
 }
-/* Read-only / source pills borrow the tile-tone count color for their
-   text + border so they inherit the established status palette. */
 .config-pill.tile-tone-success {
   color: var(--status-completed);
-  border-color: var(--status-completed);
+  font-weight: 600;
 }
 .config-pill.tile-tone-warning {
   color: var(--status-pending);
@@ -4203,11 +4199,10 @@ body[data-theme="dark"] code {
   font-size: 0.8125rem;
   color: var(--text-primary);
   line-height: 1.45;
-  /* With .logs-table table-layout:fixed the message column takes the
-     remaining width; break-word wraps normal prose and anywhere forces
-     a break inside a single unbroken token (panic hex / long URL) so a
-     ~15000px run can't expand the column. The cell carries a title
-     attribute (see logs.html) so the full text is reachable on hover. */
+  /* Override Basecoat .table td { white-space: nowrap } so long log
+     messages wrap cleanly inside the fixed-layout column instead of
+     clipping mid-word at the card edge. */
+  white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
@@ -4380,7 +4375,13 @@ body[data-theme="dark"] code {
   font-size: 0.66rem;
   letter-spacing: 0.05em;
 }
-.dashboard-tile-unit { display: none; }
+.dashboard-tile-unit {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-left: 3px;
+}
 .dashboard-tile-spark { order: 3; }
 
 /* Trend badge trailing the value (mockup .dn-sdelta). The glyph derives
@@ -4527,15 +4528,17 @@ body[data-theme="dark"] code {
   color: var(--text-secondary);
 }
 
-/* Truncating one-line error snippet for the Recent-failures table; the
-   full error is carried in the cell's title attribute (hover to read). */
+/* Wrapped two-line error preview for Recent Failures; full error stays
+   available in the cell's title attribute. */
 .dn-errsnip {
-  display: block;
-  max-width: 28ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
   color: var(--text-secondary);
+  line-height: 1.45;
 }
 .dashboard-recent-table {
   margin: 0;
@@ -4562,4 +4565,214 @@ body[data-theme="dark"] code {
       var(--accent) calc(var(--storage-pct) * 1% * 3.6),
       var(--border) 0
     );
+}
+
+
+/* ── Un-vibe-coded polish & layout containment (Stage 1) ───────────────
+ * Calm neutral surfaces (Linear / Vercel / Radix Zinc), disciplined
+ * proportional sans with tabular-nums, monospace strictly for IDs/code,
+ * zero decorative pill boxes around status words, and strict horizontal
+ * overflow containment at 1440px and 390px phone widths. */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.console-main {
+  padding: 28px 36px 56px;
+}
+
+.console-section h1,
+.page h1 {
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+/* Primary action buttons: crisp monochrome ink instead of neon accent. */
+.btn-primary,
+a.btn-primary {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-weight: 500;
+}
+.btn-primary:hover,
+a.btn-primary:hover {
+  opacity: 0.88;
+  text-decoration: none;
+}
+
+/* Restrained links inside data tables: primary ink by default, cobalt on
+   hover so tables read calmly instead of glowing wall-to-wall color. */
+.console-table tbody td a {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.console-table tbody td a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.console-table tbody td.console-mono a,
+.console-table tbody td.mono a,
+.console-table tbody td.console-id-cell a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Strictly reserve monospace for IDs, subjects, code, JSON, and payloads. */
+.console-table tbody td.console-mono,
+.console-table tbody td.mono,
+.console-table tbody td.console-id-cell {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+/* Kill oval pill clutter around status/type words — plain words with
+   clean weight and muted semantic color. */
+.badge,
+.badge-outline,
+.logs-badge,
+.logs-level-badge,
+.console-mode-pill,
+.console-nav-badge {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.logs-badge,
+.logs-level-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.console-nav-badge {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.logs-chip {
+  border-radius: 6px;
+  font-family: var(--font-sans);
+}
+
+/* Calm Dashboard KPI tiles: neutral ink for nominal figures, muted
+   status color only when alerting, crisp tabular numbers with units. */
+.dashboard-tile {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 16px 18px;
+}
+.dashboard-tile:hover {
+  border-color: var(--border-strong);
+}
+.dashboard-tile-value {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+.tile-state-good .dashboard-tile-number,
+.tile-state-neutral .dashboard-tile-number,
+.tile-state-info .dashboard-tile-number {
+  color: var(--text-primary);
+}
+.tile-state-amber .dashboard-tile-number {
+  color: var(--status-pending);
+}
+.tile-state-red .dashboard-tile-number {
+  color: var(--status-failed);
+}
+
+/* Give Dashboard "Show config" disclosure an unmistakable affordance. */
+.dashboard-config-disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dashboard-config-disclosure > summary:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+/* Unified Runs filter bar field flex helper. */
+.console-field-grow {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+/* Strict overflow containment at 1440px and 390px phone widths. */
+.console-section,
+.page {
+  min-width: 0;
+  max-width: 100%;
+}
+.card,
+.config-jetstream-pane {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.logs-table-card {
+  overflow-x: auto;
+}
+#workers-table td {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+#workers-table td:first-child,
+#workers-table td:nth-child(4),
+#workers-table td:nth-child(5) {
+  white-space: nowrap;
+}
+.console-table tbody td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Phone responsiveness: zero horizontal body scroll and no clipped header. */
+@media (max-width: 768px) {
+  .console-main {
+    padding: 16px 14px 40px;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  .console-header-inner {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 14px;
+  }
+  .console-header-utils {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    max-width: 100%;
+  }
+  .console-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .console-field,
+  .console-field-grow {
+    min-width: 0;
+    width: 100%;
+  }
+  .card > .console-table {
+    min-width: 0;
+  }
+  .dashboard-tile-grid {
+    grid-template-columns: 1fr;
+  }
 }

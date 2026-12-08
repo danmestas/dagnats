@@ -42,7 +42,13 @@
                 class="btn btn-destructive"
                 data-run-id="{{.RunID}}"
                 data-csrf="{{.CSRFToken}}"
-                {{if .ReadOnly}}disabled aria-disabled="true" title="Console is read-only. Set CONSOLE_READ_ONLY=false to cancel runs."{{end}}>
+                {{if .ReadOnly}}disabled aria-disabled="true" title="Console is read-only. Set CONSOLE_READ_ONLY=false to cancel runs."{{else}}data-action-confirm="cancel"
+                data-confirm-mode="simple"
+                data-confirm-stay="true"
+                data-confirm-url="/console/runs/{{.RunID}}/cancel"
+                data-confirm-token="{{.CSRFToken}}"
+                data-confirm-target="run {{.RunIDShort}}"
+                data-confirm-prompt="Cancel run {{.RunIDShort}}. In-flight steps receive cancellation and queued steps will not start."{{end}}>
           Cancel
         </button>
         {{end}}
@@ -99,51 +105,11 @@
         {{template "run-timeline-tab" .}}
       </div>
     </div>
+    {{template "dlq-action-modal" .}}
   {{end}}
 </section>
 
 <script>
-(function () {
-  // Run cancel: confirm, then POST /console/runs/<id>/cancel. The CSRF
-  // token rides the X-CSRF-Token header (the transport non-loopback auth
-  // modes require). Cancellation is async on the engine, so the toast
-  // the server returns says "requested", not "cancelled".
-  var btn = document.getElementById("run-cancel-btn");
-  if (!btn || btn.hasAttribute("disabled")) return;
-  btn.addEventListener("click", function () {
-    var id = btn.getAttribute("data-run-id");
-    var csrf = btn.getAttribute("data-csrf") || "";
-    if (!window.confirm("Cancel run " + id + "?")) return;
-    btn.disabled = true;
-    fetch("/console/runs/" + encodeURIComponent(id) + "/cancel", {
-      method: "POST",
-      headers: { "X-CSRF-Token": csrf, "Accept": "application/json" },
-      credentials: "same-origin",
-    }).then(function (resp) {
-      if (!resp.ok) {
-        return resp.text().then(function (t) {
-          throw new Error("cancel failed: " + resp.status + " " + t);
-        });
-      }
-      return resp.json();
-    }).then(function (data) {
-      btn.disabled = false;
-      if (data && data.toast) {
-        document.dispatchEvent(new CustomEvent("console:toast", {
-          detail: data.toast,
-        }));
-      }
-    }).catch(function (err) {
-      btn.disabled = false;
-      document.dispatchEvent(new CustomEvent("console:toast", {
-        detail: {
-          level: "error",
-          message: (err && err.message) ? err.message : "cancel failed",
-        },
-      }));
-    });
-  });
-})();
 (function () {
   // Run signal: toggle the inline form, then POST name + optional JSON
   // payload as form-encoded to /console/runs/<id>/signal. CSRF token is

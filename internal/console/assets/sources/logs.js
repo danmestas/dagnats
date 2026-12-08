@@ -38,9 +38,13 @@
       });
     }
     if (ns.__clearBtn) {
-      ns.__clearBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        ns.clearRing();
+      // Clear is gated by the shared confirmation dialog (dlq-action-modal).
+      // When confirmed and POST /console/logs/clear succeeds, resetTbody
+      // mirrors the server sentinel immediately (including when paused).
+      document.addEventListener("console:action-done", function (ev) {
+        if (ev && ev.detail && ev.detail.actionType === "clear") {
+          ns.resetTbody();
+        }
       });
     }
     ns.start();
@@ -88,7 +92,7 @@
   ns.resetTbody = function () {
     if (!ns.__tbody) return;
     ns.__tbody.innerHTML =
-      '<tr class="empty-row"><td colspan="4">No entries. Live tail is ' +
+      '<tr class="empty-row"><td colspan="5">No entries. Live tail is ' +
       'active — entries appear here as the engine emits them.</td></tr>';
     if (ns.__count) ns.__count.textContent = "0 / 0";
   };
