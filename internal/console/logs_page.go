@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -59,15 +60,21 @@ type LogsPageView struct {
 // operator scans in the table — they're projections of slog.Record,
 // not the raw record itself, so the template stays simple HTML.
 type LogRow struct {
-	ID        string // synthesised stable id per row (used by SSE patch).
-	Time      string // RFC3339 with millisecond resolution.
-	TimeRel   string // "12s ago"-style.
-	Level     string // lowercase: debug/info/warn/error.
-	LevelText string // uppercase: DEBUG/INFO/WARN/ERROR (badge text).
-	Message   string
-	Source    string // module / component, derived from the "logger" or "source" attr.
-	TraceID   string
-	AttrsJSON string // remaining attrs, JSON-encoded for the expanded view.
+	ID           string // synthesised stable id per row (used by SSE patch).
+	Time         string // RFC3339 with millisecond resolution.
+	TimeRel      string // "12s ago"-style.
+	Level        string // lowercase: debug/info/warn/error.
+	LevelText    string // uppercase: DEBUG/INFO/WARN/ERROR (badge text).
+	Message      string
+	Source       string // module / component, derived from the "logger" or "source" attr.
+	TraceID      string
+	RunID        string // correlated run id extracted from slog attrs, if present.
+	RunIDShort   string // 12-char prefix of RunID for compact display.
+	RunHref      string // percent-encoded /console/runs/<id> link target.
+	WorkflowID   string // correlated workflow name extracted from slog attrs, if present.
+	WorkflowHref string // percent-encoded /console/workflows/<id> link target.
+	StepID       string // correlated step id extracted from slog attrs, if present.
+	AttrsJSON    string // remaining attrs, JSON-encoded for the expanded view.
 }
 
 // LogSeverityCount is one chip in the per-severity counter strip.
@@ -174,6 +181,22 @@ func projectLogRecord(rec slog.Record, now time.Time) LogRow {
 		switch a.Key {
 		case "trace_id", "traceID", "TraceID":
 			row.TraceID = a.Value.String()
+		case "run_id", "runID", "run":
+			if row.RunID == "" {
+				row.RunID = a.Value.String()
+				row.RunIDShort = shortRunID(row.RunID)
+				row.RunHref = "/console/runs/" + url.PathEscape(row.RunID)
+			}
+		case "workflow", "workflow_id", "workflowID":
+			if row.WorkflowID == "" {
+				row.WorkflowID = a.Value.String()
+				row.WorkflowHref = "/console/workflows/" +
+					url.PathEscape(row.WorkflowID)
+			}
+		case "step_id", "stepID", "step":
+			if row.StepID == "" {
+				row.StepID = a.Value.String()
+			}
 		case "source", "logger", "component":
 			if row.Source == "" {
 				row.Source = a.Value.String()
@@ -207,7 +230,8 @@ func logRowMatchesFilters(row LogRow, severity, traceID, search string) bool {
 	if search != "" {
 		needle := strings.ToLower(search)
 		hay := strings.ToLower(row.Message + " " + row.Source + " " +
-			row.TraceID + " " + row.AttrsJSON)
+			row.TraceID + " " + row.RunID + " " + row.WorkflowID + " " +
+			row.StepID + " " + row.AttrsJSON)
 		if !strings.Contains(hay, needle) {
 			return false
 		}
@@ -413,6 +437,15 @@ func serveLogsExportJSON(w http.ResponseWriter, records []slog.Record) {
 			"message":  row.Message,
 			"trace_id": row.TraceID,
 		}
+		if row.RunID != "" {
+			obj["run_id"] = row.RunID
+		}
+		if row.WorkflowID != "" {
+			obj["workflow"] = row.WorkflowID
+		}
+		if row.StepID != "" {
+			obj["step_id"] = row.StepID
+		}
 		if err := enc.Encode(obj); err != nil {
 			return
 		}
@@ -487,10 +520,54 @@ func renderLogRowHTML(row LogRow) string {
 	}
 	b.WriteString(`</td>`)
 	b.WriteString(`<td class="logs-message">`)
+	b.WriteString(`<span class="logs-msg-text">`)
 	b.WriteString(htmlEscape(row.Message))
+	b.WriteString(`</span>`)
+	writeLogRowMeta(&b, row)
 	b.WriteString(`</td>`)
 	b.WriteString(`</tr>`)
 	return b.String()
+}
+
+// writeLogRowMeta appends correlated run/workflow/step links and a
+// native expandable attrs block to the SSE log row cell, matching
+// templates/logs.html 1:1.
+func writeLogRowMeta(b *strings.Builder, row LogRow) {
+	if b == nil {
+		panic("writeLogRowMeta: builder is nil")
+	}
+	if row.ID == "" && row.Message == "" && row.Level == "" {
+		panic("writeLogRowMeta: empty log row")
+	}
+	if row.RunID != "" || row.WorkflowID != "" || row.StepID != "" {
+		b.WriteString(`<span class="logs-meta">`)
+		if row.RunID != "" {
+			b.WriteString(`<a class="logs-meta-link mono" href="`)
+			b.WriteString(htmlEscape(row.RunHref))
+			b.WriteString(`">run:`)
+			b.WriteString(htmlEscape(row.RunIDShort))
+			b.WriteString(`</a>`)
+		}
+		if row.WorkflowID != "" {
+			b.WriteString(`<a class="logs-meta-link mono" href="`)
+			b.WriteString(htmlEscape(row.WorkflowHref))
+			b.WriteString(`">wf:`)
+			b.WriteString(htmlEscape(row.WorkflowID))
+			b.WriteString(`</a>`)
+		}
+		if row.StepID != "" {
+			b.WriteString(`<span class="logs-meta-tag mono">step:`)
+			b.WriteString(htmlEscape(row.StepID))
+			b.WriteString(`</span>`)
+		}
+		b.WriteString(`</span>`)
+	}
+	if row.AttrsJSON != "" {
+		b.WriteString(`<details class="logs-attrs"><summary>attrs</summary>`)
+		b.WriteString(`<pre class="logs-attrs-pre mono">`)
+		b.WriteString(htmlEscape(row.AttrsJSON))
+		b.WriteString(`</pre></details>`)
+	}
 }
 
 // htmlEscape is the smallest possible escaper for the four characters

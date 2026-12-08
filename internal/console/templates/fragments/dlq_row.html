@@ -1,6 +1,11 @@
 {{define "dlq-row"}}
 <tr id="dlq-row-{{.Row.Sequence}}"
     {{if .Fresh}}data-fresh="true"{{end}}>
+  <td class="dlq-select-col">
+    <input type="checkbox" class="dlq-row-check" value="{{.Row.Sequence}}"
+           data-body-preserved="{{.Row.BodyPreserved}}"
+           aria-label="Select entry #{{.Row.Sequence}}">
+  </td>
   <td class="console-mono">
     <a href="/console/dlq/{{.Row.Sequence}}">#{{.Row.Sequence}}</a>
   </td>
@@ -32,20 +37,20 @@
           style="display:none;">
       <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     </form>
-    {{/* btn-heavy bumps visual weight on the inline DLQ actions (#329). */}}
+    {{/* Order: Inspect -> Retry -> separated Discard. */}}
+    <button type="button" class="btn btn-sm btn-outline"
+            data-sidesheet-target
+            data-on:click="@get('/console/api/dlq/{{.Row.Sequence}}/sheet')">Inspect</button>
     <button type="button" class="btn btn-sm btn-heavy btn-restorative"
             data-dlq-action="retry" data-dlq-seq="{{.Row.Sequence}}"
             {{if not .Row.BodyPreserved}}disabled aria-disabled="true" title="Legacy entry — body not preserved; retry unsupported"{{else if .ReadOnly}}disabled aria-disabled="true" title="Console is read-only. Set CONSOLE_READ_ONLY=false to retry."{{else}}data-action-confirm="retry" data-confirm-seq="{{.Row.Sequence}}"{{end}}>
       Retry
     </button>
-    <button type="button" class="btn btn-sm btn-heavy btn-destructive"
+    <button type="button" class="btn btn-sm btn-heavy btn-destructive dlq-action-discard"
             data-dlq-action="discard" data-dlq-seq="{{.Row.Sequence}}"
             {{if .ReadOnly}}disabled aria-disabled="true" title="Console is read-only. Set CONSOLE_READ_ONLY=false to discard."{{else}}data-action-confirm="discard" data-confirm-seq="{{.Row.Sequence}}"{{end}}>
       Discard
     </button>
-    <button type="button" class="btn btn-sm btn-outline"
-            data-sidesheet-target
-            data-on:click="@get('/console/api/dlq/{{.Row.Sequence}}/sheet')">Inspect</button>
   </td>
 </tr>
 {{end}}
