@@ -52,13 +52,13 @@ func serveSSERuns(
 		return
 	}
 	filter := readRunsFilter(r)
-	// On page>1 the GET already server-rendered the offset rows
-	// (rows[(page-1)*size : page*size]). Opening the watch live-only
-	// suppresses the KV history replay that would otherwise prepend the
-	// most-recent runs and stomp those offset rows. Page 1 keeps the
-	// replay so new runs pre-populate the live list.
+	// On page>1 or when any filter (workflow, status, id) is active,
+	// the GET response already server-rendered the exact filtered rows.
+	// Opening the watch live-only suppresses the KV history replay that
+	// would otherwise stomp filtered rows with 50 unfiltered runs.
 	page, _ := parsePageAndSize(r.URL.Query().Get("page"), "")
-	ch, err := ds.WatchRuns(r.Context(), page > 1)
+	liveOnly := page > 1 || filter.hasFilter()
+	ch, err := ds.WatchRuns(r.Context(), liveOnly)
 	if err != nil {
 		cfg.Logger.Error("console: sse runs watch", "err", err)
 		http.Error(w, "watch failed", http.StatusServiceUnavailable)
@@ -68,30 +68,46 @@ func serveSSERuns(
 	pumpRunUpdates(r.Context(), sse, ts.base, ch, filter, cfg)
 }
 
-// runsFilter is the subset of fragmentEnvelope this SSE endpoint
-// actually consults. Kept tiny so the per-update gate is O(1).
+// runsFilter is the subset of query params and signals this SSE
+// endpoint consults. Kept tiny so the per-update gate is O(1).
 type runsFilter struct {
 	Workflow string
 	Status   string
+	ID       string
 }
 
-// readRunsFilter pulls the signal envelope off r (best-effort). When
-// no signals arrive the filter is open (matches everything). The
-// "range" signal is intentionally absent — a live SSE stream is by
-// definition recent, so a range filter on the list page is irrelevant
-// for incoming events. The page-render side still honours it.
+func (f runsFilter) hasFilter() bool {
+	return f.Workflow != "" ||
+		(f.Status != "" && f.Status != "any") ||
+		f.ID != ""
+}
+
+// readRunsFilter pulls filter params from the URL query first, then
+// falls back to the Datastar signal envelope. When neither is present
+// the filter is open (matches everything).
 func readRunsFilter(r *http.Request) runsFilter {
 	if r == nil {
 		panic("readRunsFilter: r is nil")
 	}
+	if r.URL == nil {
+		panic("readRunsFilter: r.URL is nil")
+	}
+	q := r.URL.Query()
+	f := runsFilter{
+		Workflow: strings.TrimSpace(q.Get("workflow")),
+		Status:   strings.TrimSpace(q.Get("status")),
+		ID:       strings.TrimSpace(q.Get("id")),
+	}
 	env, ok := readSignalsBestEffort(r)
-	if !ok {
-		return runsFilter{}
+	if ok {
+		if f.Workflow == "" {
+			f.Workflow = strings.TrimSpace(env.RunsWorkflow)
+		}
+		if f.Status == "" {
+			f.Status = strings.TrimSpace(env.RunsStatus)
+		}
 	}
-	return runsFilter{
-		Workflow: env.RunsWorkflow,
-		Status:   env.RunsStatus,
-	}
+	return f
 }
 
 // pumpRunUpdates is the inner loop that translates RunUpdate values
@@ -141,6 +157,10 @@ func runMatchesFilter(run dag.WorkflowRun, f runsFilter) bool {
 	}
 	if f.Status != "" && f.Status != "any" &&
 		run.Status.String() != f.Status {
+		return false
+	}
+	if f.ID != "" &&
+		!strings.Contains(strings.ToLower(run.RunID), strings.ToLower(f.ID)) {
 		return false
 	}
 	return true

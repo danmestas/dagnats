@@ -27,7 +27,7 @@
     <p id="dlq-confirm-prompt" class="muted"></p>
     <p id="dlq-confirm-reason-label" hidden></p>
     <pre id="dlq-confirm-reason"></pre>
-    <p>To proceed, type <strong id="dlq-confirm-word">RETRY</strong> exactly:</p>
+    <p id="dlq-confirm-type-hint">To proceed, type <strong id="dlq-confirm-word">RETRY</strong> exactly:</p>
     <input id="dlq-confirm-input" class="input" type="text"
            autocomplete="off" spellcheck="false" style="width: 100%;">
     <p id="dlq-confirm-error" class="muted" style="color: var(--status-failed); min-height: 1.2rem;"></p>
@@ -47,6 +47,7 @@
   var prompt = document.getElementById("dlq-confirm-prompt");
   var reasonLabel = document.getElementById("dlq-confirm-reason-label");
   var reason = document.getElementById("dlq-confirm-reason");
+  var typeHint = document.getElementById("dlq-confirm-type-hint");
   var word = document.getElementById("dlq-confirm-word");
   var input = document.getElementById("dlq-confirm-input");
   var errLine = document.getElementById("dlq-confirm-error");
@@ -96,47 +97,57 @@
   }
 
   // openForAttrs drives the modal from data attributes on the invoking
-  // button alone — no hidden form needed. A single-target page (trigger
-  // detail) supplies the confirm word, the POST url, the CSRF token, and
-  // a display target directly. submitAction posts via fetch to that url.
+  // button alone — no hidden form needed. Supports both typed confirm
+  // (trigger delete) and simple confirm (data-confirm-mode="simple",
+  // used by run cancel and logs clear) plus data-confirm-stay="true"
+  // when the caller stays on the current page after POST.
   function openForAttrs(btn) {
-    var word = btn.getAttribute("data-confirm-word") || "DELETE";
+    var action = btn.getAttribute("data-action-confirm") || "delete";
+    var mode = btn.getAttribute("data-confirm-mode") || "typed";
+    var wordText = btn.getAttribute("data-confirm-word") || action.toUpperCase();
     var url = btn.getAttribute("data-confirm-url") || "";
     var token = btn.getAttribute("data-confirm-token") || "";
     var target = btn.getAttribute("data-confirm-target") || "this item";
+    var stay = btn.getAttribute("data-confirm-stay") === "true";
+    var customPrompt = btn.getAttribute("data-confirm-prompt") ||
+      ("Delete " + target + " permanently. This cannot be undone.");
     if (!url) return;
-    pending = { url: url, token: token, actionType: word.toLowerCase(),
-      word: word };
-    // No reason block for attribute-driven deletes (trigger delete): the
-    // empty reasonLabel keeps the DLQ-specific copy out of this flow.
-    open(word, target, "", "",
-      "Delete " + target + " permanently. This cannot be undone.", true);
+    pending = {
+      url: url, token: token, actionType: action,
+      word: wordText, simple: mode === "simple", stay: stay
+    };
+    open(wordText, target, "", "", customPrompt, true, mode === "simple");
   }
 
   // open paints the modal body and arms the disabled-gating. expected is
   // the literal word the operator must type; destructive picks the tier
-  // colour. The reason block is hidden when no reason is captured.
-  function open(expected, target, why, reasonLabelText, promptText, destructive) {
+  // colour. When simple is true the typed-word input is hidden and
+  // Confirm is enabled immediately.
+  function open(expected, target, why, reasonLabelText, promptText, destructive, simple) {
     word.textContent = expected;
-    // The reason label + block render together, only when a reason was
-    // captured. Attribute-driven deletes (trigger delete) pass no label,
-    // so neither the DLQ-specific copy nor the reason pre appears.
     reasonLabel.textContent = reasonLabelText || "";
     reasonLabel.hidden = !reasonLabelText;
     reason.textContent = why || "(no reason captured)";
     reason.hidden = !why;
     prompt.textContent = promptText;
+    if (typeHint) typeHint.hidden = !!simple;
+    input.hidden = !!simple;
     input.value = "";
     errLine.textContent = "";
-    // Audit H9: the confirm button mirrors the action's tier — rust
-    // destructive for Discard/Delete, paper-indigo restorative for Retry.
-    // The two classes are mutually exclusive so we strip then add.
     goBtn.classList.remove("btn-destructive");
     goBtn.classList.remove("btn-restorative");
     goBtn.classList.add(destructive ? "btn-destructive" : "btn-restorative");
-    gateConfirm(expected);
+    if (simple) {
+      if (inputListener) {
+        input.removeEventListener("input", inputListener);
+        inputListener = null;
+      }
+      goBtn.disabled = false;
+    } else {
+      gateConfirm(expected);
+    }
     modal.setAttribute("data-open", "true");
-    setTimeout(function () { input.focus(); }, 0);
+    setTimeout(function () { (simple ? goBtn : input).focus(); }, 0);
   }
 
   function close() {
@@ -150,40 +161,31 @@
 
   function confirm() {
     if (!pending) return;
-    // Defense-in-depth: the button is HTML-disabled until the word
-    // matches, but re-check the value here in case the gate was bypassed.
-    if (input.value !== pending.word) {
+    if (!pending.simple && input.value !== pending.word) {
       errLine.textContent = "type " + pending.word + " to confirm";
       return;
     }
     var actionType = pending.actionType;
+    var stay = !!pending.stay;
     if (pending.form) {
       var token = "";
       var csrf = pending.form.querySelector("input[name=csrf_token]");
       if (csrf) token = csrf.value || "";
-      submitAction(pending.form.action, token, actionType, false);
+      submitAction(pending.form.action, token, actionType, false, false);
     } else {
-      // Attribute-driven (e.g. trigger delete): single-target page, so
-      // navigate to the redirect the server returns (or fall back).
-      submitAction(pending.url, pending.token, actionType, true);
+      submitAction(pending.url, pending.token, actionType, true, stay);
     }
   }
 
-  // submitAction posts to url via fetch so the response shapes the toast
-  // feedback. On success: dispatch console:toast with the body's toast
-  // payload. The DLQ list relies on the SSE bus to remove the row; the
-  // DLQ detail and single-target pages navigate away because the page
-  // would 404 on refresh. attrDriven callers follow data.redirect.
-  function submitAction(url, token, actionType, attrDriven) {
+  function submitAction(url, token, actionType, attrDriven, stay) {
     if (!url) return;
     var onList = !attrDriven && !!document.getElementById("dlq-tbody");
     close();
+    var headers = { "Accept": "application/json" };
+    if (token) headers["X-CSRF-Token"] = token;
     fetch(url, {
       method: "POST",
-      headers: {
-        "X-CSRF-Token": token,
-        "Accept": "application/json",
-      },
+      headers: headers,
       credentials: "same-origin",
     }).then(function (resp) {
       if (!resp.ok) {
@@ -191,22 +193,22 @@
           throw new Error(actionType + " failed: " + resp.status + " " + t);
         });
       }
-      return resp.json();
+      if (resp.status === 204) return {};
+      return resp.json().catch(function () { return {}; });
     }).then(function (data) {
       if (data && data.toast) {
         document.dispatchEvent(new CustomEvent("console:toast", {
           detail: data.toast,
         }));
       }
-      if (attrDriven) {
-        // Single-target page — follow the server's redirect (or the
-        // resource's list as a fallback), the way the old IIFE did.
+      document.dispatchEvent(new CustomEvent("console:action-done", {
+        detail: { actionType: actionType, url: url },
+      }));
+      if (attrDriven && !stay) {
         window.location.href = (data && data.redirect) || "/console/triggers";
-      } else if (!onList) {
-        // DLQ detail — the entry is gone, navigate back to the list.
+      } else if (!attrDriven && !onList) {
         setTimeout(function () { window.location = "/console/dlq"; }, 200);
       }
-      // DLQ list — SSE bus removes #dlq-row-<seq>; nothing to do.
     }).catch(function (err) {
       document.dispatchEvent(new CustomEvent("console:toast", {
         detail: {

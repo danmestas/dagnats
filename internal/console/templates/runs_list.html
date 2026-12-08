@@ -1,20 +1,19 @@
 {{define "content"}}{{$page := .Page}}{{with $page}}
 <section class="console-section"
          data-signals="{runsWorkflow: '{{.Workflow}}', runsStatus: '{{.Status}}', runsRange: '{{.Range}}'}"
-         data-init="@get('/console/sse/runs?page={{.Page}}', {openWhenHidden: true})">
+         data-init="@get('/console/sse/runs?page={{.Page}}{{if .Workflow}}&workflow={{.Workflow | urlquery}}{{end}}{{if .Status}}&status={{.Status | urlquery}}{{end}}{{if .IDFilter}}&id={{.IDFilter | urlquery}}{{end}}', {openWhenHidden: true})">
   {{template "page-header" .Header}}
   <p class="console-lede console-section-meta">
     {{if .Total}}Showing {{.FirstIndex}}&ndash;{{.LastIndex}} of {{.Total}} runs.{{else}}No runs match these filters.{{end}}
     Live updates over SSE.
   </p>
 
-  <form class="console-filter-bar" data-on:submit__prevent="$event.preventDefault()">
+  <form class="console-filter-bar" method="GET" action="/console/runs"
+        aria-label="Filter runs">
     <label class="console-field">
       <span>Workflow</span>
-      <select class="select"
-              data-bind:runsWorkflow
-              data-on:change="@get('/console/api/fragments/runs-list')">
-        <option value=""{{if eq .Workflow ""}} selected{{end}}>any</option>
+      <select class="select" name="workflow" onchange="this.form.submit()">
+        <option value=""{{if eq .Workflow ""}} selected{{end}}>All workflows</option>
         {{range .Workflows}}
         <option value="{{.}}"{{if eq $page.Workflow .}} selected{{end}}>{{.}}</option>
         {{end}}
@@ -22,39 +21,34 @@
     </label>
     <label class="console-field">
       <span>Status</span>
-      <select class="select"
-              data-bind:runsStatus
-              data-on:change="@get('/console/api/fragments/runs-list')">
-        <option value=""{{if eq .Status ""}} selected{{end}}>any</option>
-        <option value="pending"{{if eq .Status "pending"}} selected{{end}}>pending</option>
-        <option value="running"{{if eq .Status "running"}} selected{{end}}>running</option>
-        <option value="completed"{{if eq .Status "completed"}} selected{{end}}>completed</option>
-        <option value="failed"{{if eq .Status "failed"}} selected{{end}}>failed</option>
-        <option value="cancelled"{{if eq .Status "cancelled"}} selected{{end}}>cancelled</option>
+      <select class="select" name="status" onchange="this.form.submit()">
+        <option value=""{{if eq .Status ""}} selected{{end}}>All statuses</option>
+        <option value="pending"{{if eq .Status "pending"}} selected{{end}}>Pending</option>
+        <option value="running"{{if eq .Status "running"}} selected{{end}}>Running</option>
+        <option value="completed"{{if eq .Status "completed"}} selected{{end}}>Completed</option>
+        <option value="failed"{{if eq .Status "failed"}} selected{{end}}>Failed</option>
+        <option value="cancelled"{{if eq .Status "cancelled"}} selected{{end}}>Cancelled</option>
       </select>
     </label>
     <label class="console-field">
       <span>Range</span>
-      <select class="select"
-              data-bind:runsRange
-              data-on:change="@get('/console/api/fragments/runs-list')">
-        <option value="all"{{if or (eq .Range "all") (eq .Range "")}} selected{{end}}>all</option>
-        <option value="1h"{{if eq .Range "1h"}} selected{{end}}>last hour</option>
-        <option value="24h"{{if eq .Range "24h"}} selected{{end}}>last 24h</option>
-        <option value="7d"{{if eq .Range "7d"}} selected{{end}}>last 7d</option>
+      <select class="select" name="range" onchange="this.form.submit()">
+        <option value="all"{{if or (eq .Range "all") (eq .Range "")}} selected{{end}}>All time</option>
+        <option value="1h"{{if eq .Range "1h"}} selected{{end}}>Last hour</option>
+        <option value="24h"{{if eq .Range "24h"}} selected{{end}}>Last 24h</option>
+        <option value="7d"{{if eq .Range "7d"}} selected{{end}}>Last 7d</option>
       </select>
     </label>
-  </form>
-
-  <form class="console-filter-bar" method="GET" action="/console/runs"
-        aria-label="Find run by id">
-    <label class="console-field" style="flex: 1; min-width: 280px;">
-      <span>Find run by id</span>
+    <label class="console-field console-field-grow">
+      <span>Run ID</span>
       <input class="input" type="text" name="id" value="{{.IDFilter}}"
-             placeholder="type any part of a run id to filter the table"
+             placeholder="type any part of a run id..."
              autocomplete="off" spellcheck="false">
     </label>
-    <button type="submit" class="btn">Find</button>
+    <button type="submit" class="btn">Filter</button>
+    {{if or .Workflow .Status .IDFilter (and .Range (ne .Range "all"))}}
+    <a href="/console/runs" class="btn btn-ghost">Reset</a>
+    {{end}}
   </form>
 
   {{if .EmptyState}}

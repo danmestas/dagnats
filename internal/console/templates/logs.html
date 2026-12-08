@@ -49,7 +49,14 @@
            role="button">Export</a>
         <button type="button" class="btn btn-ghost logs-action-clear"
                 id="logs-clear"
-                data-csrf-token="{{.CSRFToken}}">Clear</button>
+                data-csrf-token="{{.CSRFToken}}"
+                data-action-confirm="clear"
+                data-confirm-mode="simple"
+                data-confirm-stay="true"
+                data-confirm-url="/console/logs/clear"
+                data-confirm-token="{{.CSRFToken}}"
+                data-confirm-target="the engine log buffer"
+                data-confirm-prompt="Clear the in-memory engine log buffer for all connected operators. Retained entries cannot be recovered.">Clear</button>
       </div>
     </form>
 
@@ -154,6 +161,7 @@
     <p class="logs-retention-note">{{.RetentionNote}}</p>
   </footer>
   {{end}}
+  {{template "dlq-action-modal" .}}
 </section>
 <script src="{{assetURL "/console/assets/logs.js"}}" defer></script>
 <script>
