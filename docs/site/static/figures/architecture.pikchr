@@ -1,0 +1,22 @@
+scale = 0.64
+fontscale = 0.96
+
+In: box "API / Triggers" "Nats-Msg-Id (5s dedup)" wid 1.72 ht 0.64 rad 3px fill 0xf5f4ef color 0x4a5059
+Hist: box "WORKFLOW_HISTORY" "history.{runID}" "append-only log" wid 1.82 ht 0.74 rad 3px fill 0xe9f4f3 color 0x16736e thick at (In.e.x + 1.24, In.y)
+Orch: box "Orchestrator" "Advance() · ADR-025 fence" "(iter, attempt, nonce)" wid 2.08 ht 0.74 rad 3px fill 0xf5f4ef color 0x17191c thick at (Hist.e.x + 1.38, Hist.y)
+
+KV: box "workflow_runs (KV)" "KV revision CAS" wid 1.78 ht 0.56 rad 3px fill 0xf5f4ef color 0x4a5059 at (Orch.e.x + 1.34, Orch.y + 0.76)
+Tasks: box "TASK_QUEUES" "WorkQueue pull" wid 1.78 ht 0.56 rad 3px fill 0xe9f4f3 color 0x16736e at (KV.x, Orch.y)
+Timers: box "SLEEP_TIMERS" "NakWithDelay (<=365d)" wid 1.78 ht 0.56 rad 3px fill 0xf5f4ef color 0x4a5059 at (KV.x, Orch.y - 0.76)
+
+Work: box "Workers (Go / HTTP)" "pull claim · checkpoint in continue" wid 2.48 ht 0.56 rad 3px fill 0xf5f4ef color 0x4a5059 at (Orch.x, Orch.y - 1.44)
+
+arrow from In.e to Hist.w color 0x16736e
+arrow from Hist.e to Orch.w color 0x16736e
+arrow <-> from Orch.e right 0.22 then up to (Orch.e.x + 0.22, KV.w.y) then to KV.w color 0x4a5059
+arrow from Orch.e to Tasks.w color 0x16736e
+arrow <-> from Orch.e right 0.22 then down to (Orch.e.x + 0.22, Timers.w.y) then to Timers.w color 0x4a5059
+
+arrow from Tasks.e right 0.24 then down to (Tasks.e.x + 0.24, Work.e.y) then to Work.e color 0x16736e
+arrow from Work.w left to (Hist.s.x, Work.w.y) then up to Hist.s color 0x16736e
+text "fenced step.* events" italic color 0x5c636e at ((Work.w.x + Hist.s.x)/2, Work.w.y - 0.20)

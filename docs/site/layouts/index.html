@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="dagnats is a durable workflow engine on NATS JetStream. One Go binary, no database: graphs of tasks, agent loops and human approvals that survive a crash.">
-<meta name="color-scheme" content="dark light">
-<title>dagnats — durable workflows on NATS JetStream</title>
+<meta name="description" content="DagNats is a durable workflow engine on NATS JetStream. One Go binary with no external database: event-sourced DAGs, fenced agent loops, and durable timers.">
+<meta name="color-scheme" content="light dark">
+<title>DagNats: Durable Workflow Execution on NATS JetStream</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-{{- /* Follow the docs' theme toggle (Hextra keeps it in localStorage). */}}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+{{- /* Follow the docs' theme toggle (Hextra stores it in localStorage). */}}
 <script>
 try {
   var t = localStorage.getItem("color-theme");
@@ -17,345 +18,675 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
-/* Layout: a dark-first operations console. Hero pairs the thesis with a live run panel; sections stack on a 1200px rail. */
+/* Layout: Tufte-style technical monograph. 62ch reading column with right-margin
+   sidenotes on desktop, collapsing inline below 980px. Monospace reserved strictly
+   for code, commands, subjects, streams, and wire identifiers. */
 :root {
-  --bg: #101113; --surface: #16181B; --surface2: #1E2024; --term: #0B0C0E;
-  --line: #2A2D32; --text: #EDEAE3; --mute: #A29E94;
-  --run: #5FD4C4; --run-bg: rgba(95,212,196,0.12);
-  --accent: #F2B13B; --accent-text: var(--accent); --on-accent: #111214;
-  --display: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --display-weight: 800; --display-track: -0.045em;
-  color-scheme: dark;
+  --bg: #faf9f5;
+  --surface: #f2f0ea;
+  --ink: #17191c;
+  --ink-2: #3d434c;
+  --muted: #656c77;
+  --rule: #dcd8ce;
+  --rule-strong: #b8b2a5;
+  --code-bg: #efede6;
+  --accent: #16736e;
+  --serif: "IBM Plex Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #F2F0EC; --surface: #FAF9F6; --surface2: #E6E3DC; --term: #FAF9F6;
-    --line: #D3CFC6; --text: #16150F; --mute: #5A564D;
-    --run: #0F766E; --run-bg: rgba(15,118,110,0.10);
-    --accent-text: color-mix(in oklab, var(--accent) 68%, #000);
-    color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121417;
+    --surface: #181b20;
+    --ink: #e9ecf0;
+    --ink-2: #bac2cc;
+    --muted: #86909d;
+    --rule: #282d35;
+    --rule-strong: #3f4754;
+    --code-bg: #1c2027;
+    --accent: #56d4c8;
+    color-scheme: dark;
   }
 }
-:root[data-theme="light"] {
-  --bg: #F2F0EC; --surface: #FAF9F6; --surface2: #E6E3DC; --term: #FAF9F6;
-  --line: #D3CFC6; --text: #16150F; --mute: #5A564D;
-  --run: #0F766E; --run-bg: rgba(15,118,110,0.10);
-  --accent-text: color-mix(in oklab, var(--accent) 68%, #000);
-  color-scheme: light;
+:root[data-theme="dark"] {
+  --bg: #121417;
+  --surface: #181b20;
+  --ink: #e9ecf0;
+  --ink-2: #bac2cc;
+  --muted: #86909d;
+  --rule: #282d35;
+  --rule-strong: #3f4754;
+  --code-bg: #1c2027;
+  --accent: #56d4c8;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--text); font-family: var(--display); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-a { color: inherit; }
-a:hover { color: var(--accent-text); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mono { font-family: var(--mono); }
-.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-@media (min-width: 720px) { .wrap { padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); } }
-h1, h2, h3 { text-wrap: balance; font-weight: var(--display-weight); letter-spacing: var(--display-track); }
-.eyebrow { font-family: var(--mono); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 1.5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 
+code {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
 
-header.site { border-bottom: 1px solid var(--line); }
-nav.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 18px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand span { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
-.links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 15px; }
-.links a { text-decoration: none; padding: 10px 12px; min-height: 44px; display: inline-flex; align-items: center; color: var(--mute); }
-.links a.gh { margin-left: 8px; padding: 9px 14px; gap: 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-family: var(--mono); font-size: 13px; }
-.links a.gh em { font-style: normal; color: var(--mute); }
+/* Masthead */
+header.masthead {
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 13.5px;
+}
+.masthead-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px max(20px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.brand img { width: 26px; height: 26px; display: block; border-radius: 4px; }
+.brand .report-id {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+}
+nav.top-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+nav.top-links a {
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: 4px;
+}
+nav.top-links a:hover { color: var(--ink); }
+nav.top-links a.source-link { color: var(--accent); font-weight: 500; }
 
-.hero { display: flex; flex-wrap: wrap; gap: clamp(40px, 5vw, 72px); align-items: center; padding-block: clamp(48px, 8vw, 104px) clamp(56px, 8vw, 96px); }
-.hero-copy { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
-.pill { display: inline-flex; align-self: flex-start; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--mono); font-size: 13px; color: var(--mute); }
-.pill b { padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--accent-text); font-weight: 600; }
-.hero h1 { margin: 0; font-size: clamp(44px, 6.4vw, 84px); line-height: 0.98; letter-spacing: var(--display-track); }
-.hero h1 span { color: var(--accent-text); }
-.lede { margin: 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 20px); color: var(--mute); }
-.ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 16px; }
-.btn:hover { color: var(--on-accent); filter: brightness(1.06); }
-.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 600; }
-.btn.ghost:hover { color: var(--accent-text); filter: none; }
-.install { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 6px 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: 14px; max-width: 100%; min-width: 0; }
-.install > span { color: var(--accent-text); }
-.install code { font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; padding-right: 8px; }
-.install button { flex-shrink: 0; min-width: 44px; min-height: 40px; border: 0; border-radius: 7px; background: var(--surface2); color: var(--text); font: 500 12px var(--mono); cursor: pointer; padding: 0 10px; }
-.fine { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--mute); }
+/* Paper container */
+main.paper {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 56px) max(20px, env(safe-area-inset-left, 0px)) 80px;
+}
 
-.run { flex: 1 1 440px; min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
-.run-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 13px; flex-wrap: wrap; color: var(--mute); }
-.run-head b { color: var(--text); font-weight: 400; }
-.status { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 999px; background: var(--run-bg); color: var(--run); }
-.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--run); }
-@media (prefers-reduced-motion: no-preference) { .status i, .st-running .dot { animation: pulse 1.6s ease-in-out infinite; } }
-@keyframes pulse { 50% { opacity: 0.35; } }
-.steps { padding: 10px 18px 6px; display: flex; flex-direction: column; }
-.step { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 14px; align-items: start; }
-.rail { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
-.dot { margin-top: 15px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); }
-.wire { flex: 1; width: 2px; min-height: 14px; margin-top: 4px; background: var(--line); }
-.step:last-child .wire { background: transparent; }
-.body { padding: 10px 0 12px; min-width: 0; }
-.title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.title strong { font-weight: 700; font-size: 16px; }
-.type { font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--mute); }
-.detail { font-size: 14px; color: var(--mute); margin-top: 2px; }
-.state { padding-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--mute); }
-.st-done .dot { border-color: var(--mute); background: var(--mute); }
-.st-done .wire { background: var(--mute); }
-.st-running .dot { border-color: var(--run); } .st-running .state { color: var(--run); }
-.st-waiting .dot { border-color: var(--accent-text); } .st-waiting .state { color: var(--accent-text); }
-.st-pending strong { color: var(--mute); }
-.shards { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
-.shards span { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line); }
-.shards .d { background: var(--mute); border-color: var(--mute); }
-.shards .r { background: var(--run-bg); border-color: var(--run); }
-.log { border-top: 1px solid var(--line); background: var(--surface2); padding: 14px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.85; color: var(--mute); overflow-x: auto; }
-.log div { white-space: pre; }
-.log b { font-weight: 400; color: var(--text); } .log i { font-style: normal; color: var(--run); }
+.title-block {
+  max-width: 680px;
+  margin-bottom: 28px;
+}
+.doc-kicker {
+  margin: 0 0 10px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+h1 {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.byline {
+  font-family: var(--sans);
+  font-size: 13.5px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.byline strong { color: var(--ink-2); font-weight: 500; }
 
-.glance { border-block: 1px solid var(--line); }
-.glance .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.glance .cell { padding: 26px 24px 26px 0; }
-.glance .eyebrow { font-size: 12px; }
-.glance .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.abstract {
+  max-width: 680px;
+  margin: 24px 0 40px;
+  padding: 2px 0 2px 18px;
+  border-left: 2.5px solid var(--accent);
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.abstract-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
-section.block { padding-top: clamp(64px, 9vw, 120px); }
-.why-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 40px; }
-h2 { margin: 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.04; }
-.why-head h2 { max-width: 14em; }
-.why-head p { margin: 0; max-width: 26em; color: var(--mute); }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.feature { background: var(--bg); padding: 32px 28px 34px; display: flex; flex-direction: column; gap: 12px; }
-.feature .k { font-family: var(--mono); font-size: 13px; color: var(--accent-text); }
-.feature h3 { margin: 0; font-size: 21px; letter-spacing: -0.015em; font-weight: 700; }
-.feature p { margin: 0; color: var(--mute); font-size: 16px; }
+/* Section grid: 680px reading column + 260px sidenote rail */
+section.paper-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) minmax(0, 260px);
+  column-gap: 56px;
+  row-gap: 14px;
+  align-items: start;
+  margin-bottom: 42px;
+}
+.col-main { min-width: 0; }
+.col-margin {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 38px;
+}
 
-.start { display: flex; flex-wrap: wrap; gap: clamp(32px, 5vw, 64px); align-items: center; }
-.start-copy { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.start-copy h2 { font-size: clamp(32px, 4vw, 48px); }
-.start-copy p { margin: 0; color: var(--mute); max-width: 30em; }
-.start-copy p code { font-family: var(--mono); font-size: 15px; color: var(--text); }
-.start-links { display: flex; gap: 20px; flex-wrap: wrap; }
-.start-links a { text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.term { flex: 1.3 1 480px; min-width: 0; border-radius: 16px; border: 1px solid var(--line); background: var(--term); overflow: hidden; }
-.term-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
-.term-head i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line); }
-.term-head span { margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--mute); }
-.term pre { margin: 0; padding: 22px 22px 26px; font-family: var(--mono); font-size: 14.5px; line-height: 1.9; overflow-x: auto; }
-.term .p { color: var(--accent-text); } .term .m { color: var(--mute); } .term .ok { color: var(--run); }
+h2 {
+  margin: 0 0 12px;
+  font-family: var(--sans);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ink);
+  text-wrap: balance;
+}
+h2 .sec-num {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 8px;
+}
+p { margin: 0 0 16px; color: var(--ink-2); }
+p:last-child { margin-bottom: 0; }
 
-.arch h2 { margin: 12px 0 36px; font-size: clamp(30px, 3.6vw, 44px); max-width: 18em; }
-.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.tier { border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
-.tier.core { border-color: var(--accent); background: var(--surface); }
-.tier .k { font-family: var(--mono); font-size: 12px; color: var(--mute); }
-.tier.core .k { color: var(--accent-text); }
-.tier .h { font-size: 20px; font-weight: 700; line-height: 1.3; }
-.tier p { margin: 0; color: var(--mute); font-size: 15px; }
-.store { margin-top: 16px; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 13.5px; color: var(--mute); }
-.store b { font-weight: 400; color: var(--text); }
+/* Sidenotes */
+.sn-ref {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--accent);
+  margin-left: 2px;
+}
+.sidenote {
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.54;
+  color: var(--muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+}
+.sidenote .sn-num {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 6px;
+}
 
-.cmp h2 { margin-bottom: 28px; font-size: clamp(30px, 3.6vw, 44px); }
-.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15.5px; }
-thead tr { background: var(--surface); }
-th, td { text-align: left; padding: 15px 20px; }
-thead th { padding-block: 16px; }
-thead th:first-child { font-weight: 500; }
-thead th.self { color: var(--accent-text); }
-tbody th, tbody td { border-top: 1px solid var(--line); }
-tbody th { font-weight: 500; color: var(--mute); }
-tbody td:nth-child(2) { font-weight: 700; }
-.cmp .fine { margin-top: 14px; font-family: var(--display); font-size: 14px; }
+/* Pikchr Figure */
+figure.arch-fig {
+  margin: 22px 0 8px;
+  padding: 20px 20px 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.fig-scroll { overflow-x: auto; }
+.fig-scroll img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.fig-scroll .fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fig-scroll .fig-light { display: none; }
+  :root:not([data-theme="light"]) .fig-scroll .fig-dark { display: block; }
+}
+:root[data-theme="dark"] .fig-scroll .fig-light { display: none; }
+:root[data-theme="dark"] .fig-scroll .fig-dark { display: block; }
 
-.limits { border-radius: 18px; background: var(--surface); border: 1px solid var(--line); padding: clamp(28px, 4vw, 48px); display: flex; flex-wrap: wrap; gap: 32px; }
-.limits h2 { flex: 1 1 260px; font-size: clamp(28px, 3vw, 38px); line-height: 1.08; }
-.limits div { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; color: var(--mute); }
-.limits p { margin: 0; }
+figcaption {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+figcaption strong { color: var(--ink); font-weight: 600; }
 
-.cta { padding-block: clamp(72px, 10vw, 136px); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.cta h2 { font-size: clamp(36px, 5vw, 64px); line-height: 1; }
-.cta .ctas { justify-content: center; }
+/* Booktabs-style technical tables (horizontal rules only) */
+.table-wrap {
+  margin: 18px 0 6px;
+  overflow-x: auto;
+}
+table.booktabs {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+table.booktabs th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 9px 14px 9px 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+table.booktabs td {
+  padding: 9px 14px 9px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  vertical-align: top;
+}
+table.booktabs tbody tr:last-child td { border-bottom: 0; }
+table.booktabs td:first-child { color: var(--ink); font-weight: 500; white-space: nowrap; }
 
-footer { border-top: 1px solid var(--line); }
-footer .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-family: var(--mono); font-size: 13px; color: var(--mute); }
-footer .wrap div { display: flex; gap: 20px; flex-wrap: wrap; }
-footer a { color: var(--mute); }
-body { margin: 0; }
+/* Operational bounds list */
+ul.bounds {
+  margin: 12px 0 16px;
+  padding-left: 20px;
+  color: var(--ink-2);
+}
+ul.bounds li { margin-bottom: 8px; }
+ul.bounds strong { color: var(--ink); font-weight: 600; }
+
+/* Minimal quickstart code block */
+.code-block {
+  margin: 16px 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--muted);
+}
+.code-head button {
+  appearance: none;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 500 12px var(--sans);
+  padding: 3px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.code-head button:hover { color: var(--ink); border-color: var(--ink-2); }
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+  overflow-x: auto;
+  color: var(--ink);
+}
+.code-block .comment { color: var(--muted); }
+
+.ref-links {
+  font-family: var(--sans);
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 14px;
+}
+
+/* Footer */
+footer.colophon {
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--muted);
+}
+.colophon-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px max(20px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.colophon-inner div { display: flex; flex-wrap: wrap; gap: 18px; }
+.colophon a { color: var(--muted); text-decoration: none; }
+.colophon a:hover { color: var(--ink); }
+
+/* Mobile collapse: sidenotes sit inline below their section */
+@media (max-width: 980px) {
+  section.paper-sec {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .col-margin {
+    padding-top: 0;
+    gap: 10px;
+  }
+  .sidenote {
+    border-top: 0;
+    border-left: 2px solid var(--rule-strong);
+    padding: 4px 0 4px 12px;
+  }
+}
+
+/* Clean print stylesheet */
+@media print {
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f7f5;
+    --ink: #111111;
+    --ink-2: #222222;
+    --muted: #555555;
+    --rule: #cccccc;
+    --rule-strong: #888888;
+    --code-bg: #f2f2f0;
+    --accent: #115e59;
+  }
+  header.masthead nav.top-links,
+  .code-head button,
+  footer.colophon { display: none; }
+  body { font-size: 11pt; line-height: 1.55; }
+  main.paper { padding: 0; max-width: none; }
+  .fig-scroll .fig-light { display: block !important; }
+  .fig-scroll .fig-dark { display: none !important; }
+  figure.arch-fig, table.booktabs, .code-block { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
-<header class="site">
-  <nav class="top wrap" aria-label="Primary">
-    <a class="brand" href="#top">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="5" cy="13" r="3.2" style="stroke: var(--accent)" stroke-width="1.8"/><circle cx="21" cy="5" r="3.2" stroke="currentColor" stroke-width="1.8"/><circle cx="21" cy="21" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11.6 18 6.4M8 14.4 18 19.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="/">
+      <img src="/apple-touch-icon.png" alt="DagNats" width="26" height="26">
       <span>dagnats</span>
+      <span class="report-id">Technical Report 01</span>
     </a>
-    <div class="links">
-      <a href="/docs/">Docs</a>
+    <nav class="top-links" aria-label="Primary">
+      <a href="/docs/">Documentation</a>
       <a href="/docs/get-started/">Get started</a>
+      <a href="/docs/architecture/">Architecture</a>
       <a href="https://github.com/danmestas/dagnats/blob/main/CHANGELOG.md">Changelog</a>
-      <a class="gh" href="https://github.com/danmestas/dagnats/releases/tag/v{{ .Site.Params.version }}">GitHub <em>v{{ .Site.Params.version }}</em></a>
-    </div>
-  </nav>
+      <a class="source-link" href="https://github.com/danmestas/dagnats/releases/tag/v{{ .Site.Params.version }}">GitHub v{{ .Site.Params.version }}</a>
+    </nav>
+  </div>
 </header>
 
-<main id="top">
-  <section class="hero wrap" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <div class="pill"><b>new</b><span>Embedded clusters, leases and leader election</span></div>
-      <h1 id="hero-title">Durable workflows.<br>One binary.<br><span>Just NATS.</span></h1>
-      <p class="lede">dagnats runs graphs of tasks, agent loops and human approvals. It retries what fails and resumes after a crash, with NATS JetStream embedded in the same process. No Postgres, no Redis, no broker to run.</p>
-      <div class="ctas">
-        <a class="btn" href="/docs/get-started/">Get started
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="install"><span aria-hidden="true">$</span><code id="cmd">go install github.com/danmestas/dagnats/cmd/dagnats@latest</code><button type="button" id="copy" aria-label="Copy install command">copy</button></div>
+<main class="paper">
+  <div class="title-block">
+    <p class="doc-kicker">Technical Report 01 &middot; Open Architecture</p>
+    <h1>DagNats: Durable Workflow Execution on a Single NATS JetStream Binary</h1>
+    <div class="byline">
+      <span><strong>Version</strong> v{{ .Site.Params.version }}</span>
+      <span><strong>License</strong> Apache-2.0</span>
+      <span><strong>Runtime</strong> Go with embedded NATS &ge; 2.12</span>
+      <span><strong>Status</strong> Alpha</span>
+    </div>
+  </div>
+
+  <div class="abstract">
+    <span class="abstract-label">Abstract</span>
+    Durable workflow engines normally require operating a relational database, an in-memory cache, a message broker, and an external scheduler before a single task graph can run. DagNats maps event sourcing, optimistic state transitions, work queues, durable timers, coordination leases, and fenced agent loops directly onto NATS JetStream streams and KV buckets inside one Go binary. Killing and restarting the process resumes in-flight work from the last committed event without external dependencies.
+  </div>
+
+  <section class="paper-sec" aria-labelledby="sec-1">
+    <div class="col-main">
+      <h2 id="sec-1"><span class="sec-num">&sect;1</span>Architectural Premise</h2>
+      <p>
+        Traditional workflow orchestrators mutate rows in place, overwriting step status, outputs, and retry counters in a SQL database. Debugging an interrupted run requires reconstructing what happened between updates, and scaling requires coordinating separate queue, timer, and lock services.
+      </p>
+      <p>
+        DagNats inverts the stack. Every state transition is appended as an immutable JSON event to the <code>WORKFLOW_HISTORY</code> JetStream stream on subject <code>history.{runID}</code><span class="sn-ref">1</span>. For each event, the orchestrator loads the run's snapshot from the <code>workflow_runs</code> KV bucket, executes <code>Advance()</code>, dispatches resulting side effects, and commits the updated snapshot with a KV revision compare-and-swap<span class="sn-ref">2</span>.
+      </p>
+
+      <figure class="arch-fig">
+        <div class="fig-scroll">
+          <img class="fig-light" src="/figures/architecture-light.svg" alt="DagNats event-sourced architecture showing API and triggers writing to WORKFLOW_HISTORY, the Orchestrator applying ADR-025 fencing and KV revision CAS on workflow_runs, dispatching via TASK_QUEUES and SLEEP_TIMERS, and workers publishing fenced step events back to WORKFLOW_HISTORY">
+          <img class="fig-dark" src="/figures/architecture-dark.svg" alt="DagNats event-sourced architecture showing API and triggers writing to WORKFLOW_HISTORY, the Orchestrator applying ADR-025 fencing and KV revision CAS on workflow_runs, dispatching via TASK_QUEUES and SLEEP_TIMERS, and workers publishing fenced step events back to WORKFLOW_HISTORY">
+        </div>
+        <figcaption>
+          <strong>Figure 1.</strong> Closed-loop execution model inside a single embedded <code>nats-server</code> process. Workers claim tasks from <code>TASK_QUEUES</code> pull consumers and publish fenced lifecycle events back to <code>WORKFLOW_HISTORY</code>; retries, sleeps, and step watchdogs share <code>SLEEP_TIMERS</code> via <code>NakWithDelay</code>.
+        </figcaption>
+      </figure>
+    </div>
+
+    <aside class="col-margin" aria-label="Section 1 notes">
+      <div class="sidenote">
+        <span class="sn-num">1</span>Every publish carries a deterministic <code>Nats-Msg-Id</code> header (<code>{run}.{step}.{type}.{attempt}.{iteration}</code>). JetStream rejects duplicates within its 5-second deduplication window, making engine and worker retries idempotent.
       </div>
-      <p class="fine">Apache-2.0 · Go · alpha, breaking changes possible</p>
-    </div>
-
-    <figure class="run" aria-label="Illustration: a workflow run in progress">
-      <div class="run-head"><span>run <b>9e63…f0bf</b> · nightly-refactor</span><span class="status"><i></i>running</span></div>
-      <div class="steps">
-        <div class="step st-done"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>trigger</strong><span class="type">cron</span></div><div class="detail">0 3 * * * · fired 03:00:00</div></div><span class="state">done</span></div>
-        <div class="step st-done"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>plan</strong><span class="type">planner</span></div><div class="detail">Planned 4 tasks from the issue</div></div><span class="state">done</span></div>
-        <div class="step st-running"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>build</strong><span class="type">agent_loop</span></div><div class="detail">Iteration 3 of 8 · checkpointed</div></div><span class="state">running</span></div>
-        <div class="step st-running"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>test</strong><span class="type">map</span></div><div class="detail">12 shards in parallel</div><div class="shards" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="r"></span><span class="r"></span><span class="r"></span><span class=""></span></div></div><span class="state">8 / 12</span></div>
-        <div class="step st-waiting"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>review</strong><span class="type">approval</span></div><div class="detail">Waits for a human, times out in 24h</div></div><span class="state">waiting</span></div>
-        <div class="step st-pending"><div class="rail"><span class="dot"></span><span class="wire"></span></div><div class="body"><div class="title"><strong>ship</strong><span class="type">task</span></div><div class="detail">Open the pull request</div></div><span class="state">pending</span></div>
+      <div class="sidenote">
+        <span class="sn-num">2</span>In a 3- or 5-node embedded cluster, each node runs an orchestrator. If two nodes process the same run concurrently, the stale KV revision fails CAS and replays cleanly against the winning snapshot.
       </div>
-      <div class="log">
-        <div>03:00:00  workflow.started   nightly-refactor</div>
-        <div>03:00:02  step.completed     plan        <b>4 tasks</b></div>
-        <div>03:04:41  step.started       build       <i>iter=3</i></div>
-        <div>03:04:41  step.queued        test[11]</div>
+    </aside>
+  </section>
+
+  <section class="paper-sec" aria-labelledby="sec-2">
+    <div class="col-main">
+      <h2 id="sec-2"><span class="sec-num">&sect;2</span>Fenced Step Events and Unified Timers</h2>
+      <p>
+        Long-running steps such as <code>agent_loop</code>, <code>planner</code>, and human <code>approval</code> gates expose three classic failure modes under worker crashes: a crash between checkpointing and continuing repeats a turn, a duplicate continuation double-advances a loop, and a stalled worker returning after failover corrupts a successor's attempt.
+      </p>
+      <p>
+        Under ADR-025, every lifecycle event (<code>step.continue</code>, <code>step.completed</code>, <code>step.failed</code>, and watchdog timeouts) carries <code>(iteration, attempt, dispatch_nonce)</code>. The orchestrator accepts an event only when the step is running and all three fields match the active dispatch<span class="sn-ref">3</span>. Agent checkpoints are buffered locally and carried inside <code>step.continue</code> so persisting state and advancing the iteration are one atomic write.
+      </p>
+      <p>
+        Time-dependent control flow avoids a separate scheduler altogether. By publishing a timer message to <code>SLEEP_TIMERS</code> and issuing <code>NakWithDelay</code>, a single JetStream primitive implements retry backoff, durable sleeps up to 365 days, step timeout watchdogs, wait-for-event timeouts, rate-limit refills, and trigger debounce windows<span class="sn-ref">4</span>.
+      </p>
+    </div>
+
+    <aside class="col-margin" aria-label="Section 2 notes">
+      <div class="sidenote">
+        <span class="sn-num">3</span>Mismatched events are dropped and recorded as metrics rather than treated as errors. Duplicates inside the 5-second window are caught by JetStream; late arrivals outside the window are caught by the acceptance rule.
       </div>
-    </figure>
-  </section>
-
-  <section class="glance" aria-label="At a glance">
-    <div class="wrap">
-      <div class="cell"><div class="eyebrow">Runtime deps</div><div class="v">NATS JetStream, embedded</div></div>
-      <div class="cell"><div class="eyebrow">Deploy artifact</div><div class="v">One Go binary</div></div>
-      <div class="cell"><div class="eyebrow">Scales to</div><div class="v">3 or 5 node clusters</div></div>
-      <div class="cell"><div class="eyebrow">SDKs</div><div class="v">Go, plus an HTTP bridge</div></div>
-    </div>
-  </section>
-
-  <section class="block wrap" aria-labelledby="why-title">
-    <div class="why-head">
-      <h2 id="why-title">Everything a workflow engine needs. Nothing it has to depend on.</h2>
-      <p>State is an event log in JetStream with snapshots in KV. Kill the process, start it again, and in-flight work picks up from the last event.</p>
-    </div>
-    <div class="features">
-      <div class="feature"><span class="k">01</span><h3>One binary, zero databases</h3><p>Deploy is scp and serve. No migrations, no Redis to operate, no broker to configure.</p></div>
-      <div class="feature"><span class="k">02</span><h3>Crash-safe by default</h3><p>Every transition is an event in JetStream. A restart replays to the last one and carries on.</p></div>
-      <div class="feature"><span class="k">03</span><h3>Agent steps are first-class</h3><p>AgentLoop, Planner, Approval and WaitForEvent are step types, not patterns you rebuild per project.</p></div>
-      <div class="feature"><span class="k">04</span><h3>Inspectable to the byte</h3><p>Every event is a JSON message on a subject. Tail any run live from any terminal.</p></div>
-      <div class="feature"><span class="k">05</span><h3>Bounded everywhere</h3><p>No unbounded queues, retries or recursion. Every loop has a fixed upper limit.</p></div>
-      <div class="feature"><span class="k">06</span><h3>Clusters when you need them</h3><p>Three or five nodes, every stream replicated, routes over your private network. Leases and leader election built in.</p></div>
-    </div>
-  </section>
-
-  <section class="block wrap start" aria-labelledby="start-title">
-    <div class="start-copy">
-      <span class="eyebrow">Quickstart</span>
-      <h2 id="start-title">From zero to a running workflow in four commands.</h2>
-      <p><code>dagnats serve</code> starts NATS, the orchestrator, the API, the console and the trigger system in one process. There is no step five.</p>
-      <div class="start-links">
-        <a href="/docs/get-started/">Walkthrough</a>
-        <a href="/docs/architecture/">Architecture</a>
-        <a href="/docs/reference/sdk/">SDK reference</a>
+      <div class="sidenote">
+        <span class="sn-num">4</span>Parallel <code>map</code> fan-out uses JetStream atomic batch publish (NATS &ge; 2.12), so either every shard task is enqueued or none is.
       </div>
-    </div>
-    <div class="term">
-      <div class="term-head" aria-hidden="true"><i></i><i></i><i></i><span>zsh</span></div>
-<pre><span class="p">$</span> go install github.com/danmestas/dagnats/cmd/dagnats@latest
-<span class="p">$</span> dagnats serve                  <span class="m"># one process, embedded NATS</span>
-<span class="p">$</span> dagnats workflow register hello.json
-<span class="p">$</span> dagnats run start hello --watch
-<span class="m">  ✓ greet      completed  12ms</span>
-<span class="m">  ✓ run        </span><span class="ok">completed</span></pre>
-    </div>
+    </aside>
   </section>
 
-  <section class="block wrap arch" aria-labelledby="arch-title">
-    <span class="eyebrow">How it fits together</span>
-    <h2 id="arch-title">All state lives in JetStream and KV. That is the whole system.</h2>
-    <div class="tiers">
-      <div class="tier"><span class="k">01 · triggers</span><div class="h">Cron, webhooks, subjects, run-terminal</div><p>Each fire becomes an event on the history stream, deduplicated by message ID.</p></div>
-      <div class="tier core"><span class="k">02 · orchestrator</span><div class="h">Consume event, advance the DAG, snapshot</div><p>Timeouts, sleeps and retries are timers on a stream, not a scheduler you run.</p></div>
-      <div class="tier"><span class="k">03 · workers</span><div class="h">Pull tasks, report results</div><p>Go workers in-process or anywhere on NATS; anything else over the HTTP bridge.</p></div>
-    </div>
-    <div class="store"><span><b>JetStream</b> · WORKFLOW_HISTORY · TASK_QUEUES · SLEEP_TIMERS · EVENTS · +5</span><span><b>KV</b> · workflow_runs · leases · singleton_locks · +16</span></div>
-  </section>
+  <section class="paper-sec" aria-labelledby="sec-3">
+    <div class="col-main">
+      <h2 id="sec-3"><span class="sec-num">&sect;3</span>Primitives Mapping</h2>
+      <p>
+        Every coordination requirement maps to one NATS construct rather than an external daemon. Table 1 summarizes the substrate.
+      </p>
 
-  <section class="block wrap cmp" aria-labelledby="cmp-title">
-    <h2 id="cmp-title">Compared to neighbors</h2>
-    <div class="table">
-      <table>
-        <thead><tr><th scope="col" class="eyebrow"></th><th scope="col" class="self">dagnats</th><th scope="col">Temporal</th><th scope="col">Hatchet</th><th scope="col">Inngest</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Stack</th><td>NATS only</td><td>Postgres + Cassandra</td><td>Postgres + RabbitMQ</td><td>Postgres + Redis</td></tr>
-          <tr><th scope="row">Binaries</th><td>1</td><td>~5</td><td>~3</td><td>hosted</td></tr>
-          <tr><th scope="row">Open source</th><td>yes</td><td>yes</td><td>yes</td><td>partial</td></tr>
-          <tr><th scope="row">Native agent steps</th><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
-          <tr><th scope="row">SDKs</th><td>Go + HTTP bridge</td><td>many</td><td>3</td><td>3</td></tr>
-          <tr><th scope="row">Self-host</th><td>trivial</td><td>involved</td><td>moderate</td><td>n/a</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="fine">Open-source distributions as of writing. Approximate; orientation only.</p>
-  </section>
-
-  <section class="block wrap" aria-labelledby="limits-title">
-    <div class="limits">
-      <h2 id="limits-title">What it is not</h2>
-      <div>
-        <p>dagnats is young and single-tenant by design. There is one Go SDK plus an HTTP bridge; a native TypeScript or Python SDK is yours to write.</p>
-        <p>Skip it for sub-millisecond task routing (use a queue), for dependency-free batch jobs (use a worker pool), and where eventual consistency would surprise you (use a database with transactions).</p>
+      <div class="table-wrap">
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>NATS Primitive</th>
+              <th>Invariant or Bound</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Event log</td>
+              <td><code>WORKFLOW_HISTORY</code> stream</td>
+              <td>Append-only on <code>history.{runID}</code>; 5s <code>Nats-Msg-Id</code> dedup.</td>
+            </tr>
+            <tr>
+              <td>Run state</td>
+              <td><code>workflow_runs</code> KV</td>
+              <td>Authoritative snapshot; optimistic lock via KV revision CAS.</td>
+            </tr>
+            <tr>
+              <td>Workflow versions</td>
+              <td><code>workflow_defs</code> KV</td>
+              <td>Content-addressed immutable snapshots (up to 32 per name); runs pin their start version.</td>
+            </tr>
+            <tr>
+              <td>Task queues</td>
+              <td><code>TASK_QUEUES</code> pull</td>
+              <td>WorkQueue retention; <code>MaxAckPending</code> bounds worker concurrency.</td>
+            </tr>
+            <tr>
+              <td>Timers &amp; sleeps</td>
+              <td><code>SLEEP_TIMERS</code></td>
+              <td><code>NakWithDelay</code> for retries, watchdogs, debounce, and sleeps up to 365 days.</td>
+            </tr>
+            <tr>
+              <td>Signals &amp; events</td>
+              <td>KV watches</td>
+              <td><code>signals</code> and <code>event_waiters</code> buckets trigger O(1) wakeup on match.</td>
+            </tr>
+            <tr>
+              <td>Concurrency &amp; limits</td>
+              <td>KV CAS sets</td>
+              <td>Token buckets and slot holders bounded to 10 CAS retries per acquisition.</td>
+            </tr>
+            <tr>
+              <td>Leases &amp; approvals</td>
+              <td>Per-key TTL KV</td>
+              <td><code>leases</code> uses KV revision as fencing token; <code>approval_tokens</code> uses 256-bit CAS tokens (7d TTL).</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
+
+    <aside class="col-margin" aria-label="Section 3 notes">
+      <div class="sidenote">
+        <strong>Replaced stack.</strong> Mapping directly to NATS eliminates PostgreSQL, Redis, RabbitMQ or Kafka, Celery, cron daemons, and etcd from the deployment footprint.
+      </div>
+    </aside>
   </section>
 
-  <section class="wrap cta" aria-labelledby="cta-title">
-    <h2 id="cta-title">Run it before your coffee cools.</h2>
-    <div class="ctas">
-      <a class="btn" href="/docs/get-started/">Get started</a>
-      <a class="btn ghost" href="https://github.com/danmestas/dagnats">Star on GitHub</a>
+  <section class="paper-sec" aria-labelledby="sec-4">
+    <div class="col-main">
+      <h2 id="sec-4"><span class="sec-num">&sect;4</span>Operational Profile and Non-Goals</h2>
+      <p>
+        <code>dagnats serve</code> starts embedded NATS JetStream, the orchestrator, the internal NATS micro API, the HTTP/console server, and triggers in one process. High availability uses 3- or 5-node embedded clusters replicating streams over a private network with built-in leases and leader election.
+      </p>
+      <ul class="bounds">
+        <li><strong>Bounded storage:</strong> Terminal runs in <code>workflow_runs</code> are pruned oldest-first once the bucket exceeds 8% of <code>max_store_bytes</code>, with optional <code>runs_max_age</code> retention.</li>
+        <li><strong>Bounded loops:</strong> Every retry policy, CAS acquisition, agent loop, and sub-workflow recursion carries an explicit upper limit.</li>
+        <li><strong>Language surface:</strong> Native Go SDK in-process or over NATS, plus an HTTP bridge for workers in other languages.</li>
+        <li><strong>Explicit non-goals:</strong> DagNats is single-tenant by design. Skip it for sub-millisecond stateless task routing (use a plain queue), dependency-free batch jobs (use a worker pool), or workloads requiring relational SQL transactions across runs.</li>
+      </ul>
     </div>
+
+    <aside class="col-margin" aria-label="Section 4 notes">
+      <div class="sidenote">
+        Full architecture records, including ADR-024 (leases), ADR-025 (fenced events), and ADR-031 (supercluster regions), live in the <a href="/docs/architecture/">Architecture section</a>.
+      </div>
+    </aside>
+  </section>
+
+  <section class="paper-sec" aria-labelledby="sec-5">
+    <div class="col-main">
+      <h2 id="sec-5"><span class="sec-num">&sect;5</span>Reproducing a Run</h2>
+      <p>
+        A complete local instance requires only the Go binary and four commands.
+      </p>
+
+      <div class="code-block">
+        <div class="code-head">
+          <span>Local embedded workflow run</span>
+          <button type="button" id="copy-install">Copy install</button>
+        </div>
+<pre><span id="install-cmd">go install github.com/danmestas/dagnats/cmd/dagnats@latest</span>
+dagnats serve                        <span class="comment"># embedded NATS, orchestrator, API, console</span>
+dagnats workflow register hello.json
+dagnats run start hello --watch</pre>
+      </div>
+
+      <div class="ref-links">
+        <a href="/docs/get-started/">Getting started walkthrough</a>
+        <a href="/docs/architecture/event-sourcing-model/">Event sourcing model</a>
+        <a href="/docs/architecture/nats-primitives-mapping/">NATS primitives mapping</a>
+        <a href="/docs/reference/sdk/">Go SDK reference</a>
+      </div>
+    </div>
+
+    <aside class="col-margin" aria-label="Section 5 notes">
+      <div class="sidenote">
+        Every event on <code>history.{runID}</code> is plain JSON on a NATS subject and can be tailed live with standard NATS CLI tooling or the built-in console.
+      </div>
+    </aside>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>dagnats · Apache-2.0</span>
-    <div><a href="/docs/">docs</a><a href="https://github.com/danmestas/dagnats">github</a><span>no telemetry on this site</span></div>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <span>dagnats &middot; Apache-2.0 &middot; Technical Report 01</span>
+    <div>
+      <a href="/docs/">Documentation</a>
+      <a href="https://github.com/danmestas/dagnats">GitHub</a>
+      <a href="/llms.txt">llms.txt</a>
+      <span>No telemetry</span>
+    </div>
   </div>
 </footer>
 
 <script>
 (function () {
-  var copy = document.getElementById("copy");
-  var cmd = document.getElementById("cmd");
-  function selectCommand() {
+  var btn = document.getElementById("copy-install");
+  var cmd = document.getElementById("install-cmd");
+  if (!btn || !cmd) return;
+  function selectCmd() {
     var range = document.createRange();
     range.selectNodeContents(cmd);
-    var selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
   }
-  copy.addEventListener("click", function () {
-    if (!navigator.clipboard) { selectCommand(); return; }
+  btn.addEventListener("click", function () {
+    if (!navigator.clipboard) { selectCmd(); return; }
     navigator.clipboard.writeText(cmd.textContent).then(function () {
-      copy.textContent = "copied";
-      setTimeout(function () { copy.textContent = "copy"; }, 1600);
-    }, selectCommand);
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = "Copy install"; }, 1600);
+    }, selectCmd);
   });
 })();
 </script>
