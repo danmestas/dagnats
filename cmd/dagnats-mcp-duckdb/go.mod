@@ -4,7 +4,7 @@ go 1.27.1
 
 require (
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
-	github.com/mark3labs/mcp-go v1.6.0
+	github.com/mark3labs/mcp-go v1.7.0
 )
 
 require (
