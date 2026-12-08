@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.69] - 2026-12-08
+
+### Added
+
+- **Run Detail shows a server-rendered execution DAG, queue vs execution timing bar, correlated Logs link, and one-click Run Replay (#1048).** `/console/runs/<id>` now draws parallel workflow branches and step durations as an iterative layered SVG graph where clicking any node jumps to its timeline row. A timing bar splits queue wait from step execution using `first_step_started_at`, and `POST /console/runs/{id}/replay` lets operators replay any terminal run with original or edited JSON input (`409` on active runs, `405` in read-only mode, logged under `run.replay`).
+
+- **DLQ rows support bulk selection and typed-confirm bulk Retry and Discard (#1049).** Selecting rows on `/console/dlq` reveals a bulk action bar wired through the existing typed-confirm modal (`RETRY`/`DISCARD`) with CSRF and read-only enforcement.
+
+- **Engine log rows correlate directly to runs, workflows, steps, and structured attributes (#1049).** `/console/logs` and `/console/sse/logs` extract `run_id`, `workflow`, and `step_id` into percent-escaped clickable links, expose remaining attributes in a collapsible `<details>` block, and include them in search and JSON export.
+
+### Changed
+
+- **Console visual system and navigation shell consolidated into a triage workbench (#1046, #1047).** Replaced neon accents, decorative status pills, and body-wide monospace with neutral light/dark surfaces, proportional IBM Plex Sans with `tabular-nums`, and IBM Plex Mono reserved for IDs, subjects, code, and JSON. Reduced the sidebar from 20 items to 10 destinations across `Operate`, `Build`, and `System`, added a visible `Cmd+K` search trigger, moved sibling views into horizontal workspace sub-tabs, and separated Metrics chart series colors.
+
+- **DLQ row actions fit on a single horizontal line (#1049).** Ordered `Inspect`, `Retry`, and physically separated `Discard` inline so rows stay compact (~52px) without horizontal clipping at 1440px.
+
+- **Dependencies updated (#1040, #1041, #1042).** Bumped `github.com/mark3labs/mcp-go`, the OpenTelemetry Go modules, and `github.com/nats-io/nkeys`.
+
+### Fixed
+
+- **Filtered `/console/runs` views are no longer overwritten by the live SSE stream (#1046).** `serveSSERuns` now respects `workflow`, `status`, and `id` query filters and skips initial KV history replay when filters or `page > 1` are active; the two conflicting filter forms were merged into one URL-synced bar.
+
+- **Destructive console controls consistently use the shared confirmation dialog (#1046).** Replaced native `window.confirm()` on Run Cancel and gated Logs `Clear` behind the shared modal. Restored hidden Dashboard KPI units, fixed log message truncation, and fixed the Trace Detail header collision.
+
+- **JSON Schema `"integer"` validation accepts whole JSON numbers (#1049).** `dag.ValidateSchema` previously rejected every `"integer"` field because `encoding/json` decodes numbers as `float64` (`"number"`). Whole finite `float64` values now pass `"integer"` while fractional floats, strings, and booleans still fail, unblocking `dagnats demo seed --rich`.
+
 ## [0.0.68] - 2026-11-27
 
 ### Added
