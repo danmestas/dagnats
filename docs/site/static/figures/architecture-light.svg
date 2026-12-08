@@ -1,0 +1,42 @@
+<svg xmlns='http://www.w3.org/2000/svg' style='font-size:initial;' class="pikchr" width="809" height="258" viewBox="0 0 1265.76 404.755" data-pikchr-date="20260403102956">
+<path d="M6.66,198L245.34,198A4.5 4.5 0 0 0 249.84 193.5L249.84,110.34A4.5 4.5 0 0 0 245.34 105.84L6.66,105.84A4.5 4.5 0 0 0 2.16 110.34L2.16,193.5A4.5 4.5 0 0 0 6.66 198Z"  style="fill:rgb(245,244,239);stroke-width:2.16;stroke:rgb(74,80,89);" />
+<text x="126" y="142.243" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">API / Triggers</text>
+<text x="126" y="161.597" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">Nats-Msg-Id (5s dedup)</text>
+<path d="M301.86,205.2L554.94,205.2A4.5 4.5 0 0 0 559.44 200.7L559.44,103.14A4.5 4.5 0 0 0 554.94 98.64L301.86,98.64A4.5 4.5 0 0 0 297.36 103.14L297.36,200.7A4.5 4.5 0 0 0 301.86 205.2Z"  style="fill:rgb(233,244,243);stroke-width:3.24;stroke:rgb(22,115,110);" />
+<text x="428.4" y="132.566" text-anchor="middle" fill="rgb(22,115,110)" font-size="96%" dominant-baseline="central">WORKFLOW_HISTORY</text>
+<text x="428.4" y="151.92" text-anchor="middle" fill="rgb(22,115,110)" font-size="96%" dominant-baseline="central">history.{runID}</text>
+<text x="428.4" y="171.274" text-anchor="middle" fill="rgb(22,115,110)" font-size="96%" dominant-baseline="central">append-only log</text>
+<path d="M612.9,205.2L903.42,205.2A4.5 4.5 0 0 0 907.92 200.7L907.92,103.14A4.5 4.5 0 0 0 903.42 98.64L612.9,98.64A4.5 4.5 0 0 0 608.4 103.14L608.4,200.7A4.5 4.5 0 0 0 612.9 205.2Z"  style="fill:rgb(245,244,239);stroke-width:3.24;stroke:rgb(23,25,28);" />
+<text x="758.16" y="132.566" text-anchor="middle" fill="rgb(23,25,28)" font-size="96%" dominant-baseline="central">Orchestrator</text>
+<text x="758.16" y="151.92" text-anchor="middle" fill="rgb(23,25,28)" font-size="96%" dominant-baseline="central">Advance() · ADR-025 fence</text>
+<text x="758.16" y="171.274" text-anchor="middle" fill="rgb(23,25,28)" font-size="96%" dominant-baseline="central">(iter, attempt, nonce)</text>
+<path d="M977.22,82.8L1224.54,82.8A4.5 4.5 0 0 0 1229.04 78.3L1229.04,6.66A4.5 4.5 0 0 0 1224.54 2.16L977.22,2.16A4.5 4.5 0 0 0 972.72 6.66L972.72,78.3A4.5 4.5 0 0 0 977.22 82.8Z"  style="fill:rgb(245,244,239);stroke-width:2.16;stroke:rgb(74,80,89);" />
+<text x="1100.88" y="32.8032" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">workflow_runs (KV)</text>
+<text x="1100.88" y="52.1568" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">KV revision CAS</text>
+<path d="M977.22,192.24L1224.54,192.24A4.5 4.5 0 0 0 1229.04 187.74L1229.04,116.1A4.5 4.5 0 0 0 1224.54 111.6L977.22,111.6A4.5 4.5 0 0 0 972.72 116.1L972.72,187.74A4.5 4.5 0 0 0 977.22 192.24Z"  style="fill:rgb(233,244,243);stroke-width:2.16;stroke:rgb(22,115,110);" />
+<text x="1100.88" y="142.243" text-anchor="middle" fill="rgb(22,115,110)" font-size="96%" dominant-baseline="central">TASK_QUEUES</text>
+<text x="1100.88" y="161.597" text-anchor="middle" fill="rgb(22,115,110)" font-size="96%" dominant-baseline="central">WorkQueue pull</text>
+<path d="M977.22,301.68L1224.54,301.68A4.5 4.5 0 0 0 1229.04 297.18L1229.04,225.54A4.5 4.5 0 0 0 1224.54 221.04L977.22,221.04A4.5 4.5 0 0 0 972.72 225.54L972.72,297.18A4.5 4.5 0 0 0 977.22 301.68Z"  style="fill:rgb(245,244,239);stroke-width:2.16;stroke:rgb(74,80,89);" />
+<text x="1100.88" y="251.683" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">SLEEP_TIMERS</text>
+<text x="1100.88" y="271.037" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">NakWithDelay (&lt;=365d)</text>
+<path d="M584.1,399.6L932.22,399.6A4.5 4.5 0 0 0 936.72 395.1L936.72,323.46A4.5 4.5 0 0 0 932.22 318.96L584.1,318.96A4.5 4.5 0 0 0 579.6 323.46L579.6,395.1A4.5 4.5 0 0 0 584.1 399.6Z"  style="fill:rgb(245,244,239);stroke-width:2.16;stroke:rgb(74,80,89);" />
+<text x="758.16" y="349.603" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">Workers (Go / HTTP)</text>
+<text x="758.16" y="368.957" text-anchor="middle" fill="rgb(74,80,89)" font-size="96%" dominant-baseline="central">pull claim · checkpoint in continue</text>
+<polygon points="297.36,151.92 285.84,156.24 285.84,147.6" style="fill:rgb(22,115,110)"/>
+<path d="M249.84,151.92L291.6,151.92"  style="fill:none;stroke-width:2.16;stroke:rgb(22,115,110);" />
+<polygon points="608.4,151.92 596.88,156.24 596.88,147.6" style="fill:rgb(22,115,110)"/>
+<path d="M559.44,151.92L602.64,151.92"  style="fill:none;stroke-width:2.16;stroke:rgb(22,115,110);" />
+<polygon points="907.92,151.92 919.44,147.6 919.44,156.24" style="fill:rgb(74,80,89)"/>
+<polygon points="972.72,42.48 961.2,46.8 961.2,38.16" style="fill:rgb(74,80,89)"/>
+<path d="M913.68,151.92L939.6,151.92L939.6,42.48L966.96,42.48"  style="fill:none;stroke-width:2.16;stroke-linejoin:round;stroke:rgb(74,80,89);" />
+<polygon points="972.72,151.92 961.2,156.24 961.2,147.6" style="fill:rgb(22,115,110)"/>
+<path d="M907.92,151.92L966.96,151.92"  style="fill:none;stroke-width:2.16;stroke:rgb(22,115,110);" />
+<polygon points="907.92,151.92 919.44,147.6 919.44,156.24" style="fill:rgb(74,80,89)"/>
+<polygon points="972.72,261.36 961.2,265.68 961.2,257.04" style="fill:rgb(74,80,89)"/>
+<path d="M913.68,151.92L939.6,151.92L939.6,261.36L966.96,261.36"  style="fill:none;stroke-width:2.16;stroke-linejoin:round;stroke:rgb(74,80,89);" />
+<polygon points="936.72,359.28 948.24,354.96 948.24,363.6" style="fill:rgb(22,115,110)"/>
+<path d="M1229.04,151.92L1263.6,151.92L1263.6,359.28L942.48,359.28"  style="fill:none;stroke-width:2.16;stroke-linejoin:round;stroke:rgb(22,115,110);" />
+<polygon points="428.4,205.2 432.72,216.72 424.08,216.72" style="fill:rgb(22,115,110)"/>
+<path d="M579.6,359.28L428.4,359.28L428.4,210.96"  style="fill:none;stroke-width:2.16;stroke-linejoin:round;stroke:rgb(22,115,110);" />
+<text x="504" y="388.08" text-anchor="middle" font-style="italic" fill="rgb(92,99,110)" font-size="96%" dominant-baseline="central">fenced step.* events</text>
+</svg>
