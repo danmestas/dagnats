@@ -33,7 +33,15 @@ func TestRegionHeader_ShownWhenSet(t *testing.T) {
 				t.Fatalf("region %q %s: status = %d", region, path, rr.Code)
 			}
 			body := rr.Body.String()
-			header := body[:strings.Index(body, "</header>")]
+			topbarIdx := strings.Index(body, `class="console-topbar"`)
+			if topbarIdx < 0 {
+				t.Fatalf("%s: missing console-topbar chrome", path)
+			}
+			mainIdx := strings.Index(body[topbarIdx:], `<main class="console-main">`)
+			if mainIdx < 0 {
+				t.Fatalf("%s: missing console-main after topbar", path)
+			}
+			header := body[topbarIdx : topbarIdx+mainIdx]
 			if region == "" {
 				if strings.Contains(header, pill) {
 					t.Errorf("%s: region pill rendered without a region", path)

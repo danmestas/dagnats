@@ -3,18 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}} — dagnats console</title>
+  <title>{{.Title}} — DagNats</title>
+  <link rel="icon" type="image/svg+xml" href="{{assetURL "/console/assets/favicon.svg"}}">
   <link rel="icon" type="image/png" href="{{assetURL "/console/assets/favicon.png"}}">
   <link rel="stylesheet" href="{{assetURL "/console/assets/basecoat.css"}}">
   <link rel="stylesheet" href="{{assetURL "/console/assets/app.css"}}">
   <script>
     // Apply persisted theme before first paint to avoid the
-    // light → dark flash. Theme attribute is set on <html> so the
-    // html element's background paints the chosen palette — setting
-    // it on <body> only leaves the html element resolving --bg from
-    // :root, which causes a two-tone scroll-bounce in light mode
-    // when the OS prefers dark. app.js owns the toggle UI; this
-    // stub owns the early-render application only.
+    // light → dark flash. Theme attribute lives on <html> so the
+    // document canvas paints the chosen palette without scroll-bounce
+    // mismatch. app.js owns the toggle UI; this stub owns early paint.
     (function () {
       try {
         var t = localStorage.getItem("dagnats-console-theme");
@@ -33,66 +31,65 @@
   <script src="{{assetURL "/console/assets/build-info-copy.js"}}" defer></script>
   <script src="{{assetURL "/console/assets/sidebar-collapse.js"}}" defer></script>
 </head>
-<body>
-  <header class="console-header" aria-expanded="true">
+<body class="console-shell">
+  <div id="mobile-nav-backdrop" class="console-sidebar-backdrop" hidden></div>
+  <header id="console-header" class="console-header" role="complementary" aria-label="Console navigation" aria-expanded="true">
     <div class="console-header-inner">
       <div class="console-brand-row">
-        <a href="/console/" class="console-brand">
-          <span class="console-glyph" aria-hidden="true">://</span>
-          <span class="console-name">dag<span class="console-name-nats">nats</span><span class="console-name-scheme">://</span></span>
+        <a href="/console/" class="console-brand" aria-label="DagNats console home">
+          <img src="{{assetURL "/console/assets/favicon.svg"}}" width="24" height="24" alt="" class="console-brand-logo">
+          <span class="console-brand-name">DagNats</span>
         </a>
         <button type="button" id="sidebar-collapse-toggle"
                 class="sidebar-collapse-toggle"
                 aria-controls="console-header"
                 aria-expanded="true"
                 aria-label="Collapse sidebar">
-          <span class="sidebar-collapse-icon" aria-hidden="true"></span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+        <button type="button" id="mobile-nav-close" class="console-mobile-nav-close" aria-label="Close navigation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <button type="button" id="sidebar-cmdk-trigger"
-              class="sidebar-cmdk-btn"
-              aria-label="Open command palette">
-        <svg class="sidebar-cmdk-icon" width="14" height="14" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span class="sidebar-cmdk-label">Search&hellip;</span>
-        <kbd class="sidebar-cmdk-kbd">&#8984;K</kbd>
-      </button>
       {{$grp := navGroup .Section}}
       <nav class="console-nav console-nav-desktop" aria-label="primary">
         <div class="console-nav-group" aria-hidden="true">Operate</div>
-        <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq $grp "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
-        <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq $grp "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span><span class="console-nav-badge" data-nav-count="runs" hidden></span></a>
-        <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq $grp "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span><span class="console-nav-badge" data-nav-count="dlq" hidden></span></a>
-        <a href="/console/logs"      aria-label="Observability" title="Logs, Traces, Metrics" class="console-nav-glyph-link {{if eq $grp "observability"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Observability</span></a>
+        <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq $grp "dashboard"}}is-active{{end}}"{{if eq $grp "dashboard"}} aria-current="page"{{end}}>{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
+        <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq $grp "runs"}}is-active{{end}}"{{if eq $grp "runs"}} aria-current="page"{{end}}>{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span><span class="console-nav-badge" data-nav-count="runs" hidden></span></a>
+        <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq $grp "dlq"}}is-active{{end}}"{{if eq $grp "dlq"}} aria-current="page"{{end}}>{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span><span class="console-nav-badge" data-nav-count="dlq" hidden></span></a>
+        <a href="/console/logs"      aria-label="Observability" title="Logs, Traces, Metrics" class="console-nav-glyph-link {{if eq $grp "observability"}}is-active{{end}}"{{if eq $grp "observability"}} aria-current="page"{{end}}>{{template "nav-icon-logs"}}<span class="console-nav-label">Observability</span></a>
         <div class="console-nav-group" aria-hidden="true">Build</div>
-        <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq $grp "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span><span class="console-nav-badge" data-nav-count="workflows" hidden></span></a>
-        <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq $grp "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span><span class="console-nav-badge" data-nav-count="triggers" hidden></span></a>
-        <a href="/console/workers"   aria-label="Workers" title="Workers and Functions" class="console-nav-glyph-link {{if eq $grp "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span><span class="console-nav-badge" data-nav-count="workers" hidden></span></a>
+        <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq $grp "workflows"}}is-active{{end}}"{{if eq $grp "workflows"}} aria-current="page"{{end}}>{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span><span class="console-nav-badge" data-nav-count="workflows" hidden></span></a>
+        <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq $grp "triggers"}}is-active{{end}}"{{if eq $grp "triggers"}} aria-current="page"{{end}}>{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span><span class="console-nav-badge" data-nav-count="triggers" hidden></span></a>
+        <a href="/console/workers"   aria-label="Workers" title="Workers and Functions" class="console-nav-glyph-link {{if eq $grp "workers"}}is-active{{end}}"{{if eq $grp "workers"}} aria-current="page"{{end}}>{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span><span class="console-nav-badge" data-nav-count="workers" hidden></span></a>
         <div class="console-nav-group" aria-hidden="true">System</div>
-        <a href="/console/server"    aria-label="Cluster" title="Server, Services, Streams, Consumers, Concurrency" class="console-nav-glyph-link {{if eq $grp "cluster"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Cluster</span></a>
-        <a href="/console/kv"        aria-label="KV" title="KV Inspector" class="console-nav-glyph-link {{if eq $grp "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span><span class="console-nav-badge" data-nav-count="kv" hidden></span></a>
-        <a href="/console/config"    aria-label="Config" title="Config and Audit" class="console-nav-glyph-link {{if eq $grp "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
+        <a href="/console/server"    aria-label="Cluster" title="Server, Services, Streams, Consumers, Concurrency" class="console-nav-glyph-link {{if eq $grp "cluster"}}is-active{{end}}"{{if eq $grp "cluster"}} aria-current="page"{{end}}>{{template "nav-icon-server"}}<span class="console-nav-label">Cluster</span></a>
+        <a href="/console/kv"        aria-label="KV" title="KV Inspector" class="console-nav-glyph-link {{if eq $grp "kv"}}is-active{{end}}"{{if eq $grp "kv"}} aria-current="page"{{end}}>{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span><span class="console-nav-badge" data-nav-count="kv" hidden></span></a>
+        <a href="/console/config"    aria-label="Config" title="Config and Audit" class="console-nav-glyph-link {{if eq $grp "config"}}is-active{{end}}"{{if eq $grp "config"}} aria-current="page"{{end}}>{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
       </nav>
-      <details class="console-nav-mobile" aria-label="primary navigation">
-        <summary class="console-nav-mobile-toggle" aria-label="Open navigation menu">
-          <span aria-hidden="true">≡</span>
-          <span class="console-visually-hidden">Menu</span>
-        </summary>
-        <nav class="console-nav-mobile-panel" aria-label="primary">
-          <div class="console-nav-group" aria-hidden="true">Operate</div>
-          <a href="/console/"          aria-label="Dashboard" title="Dashboard" class="console-nav-glyph-link {{if eq $grp "dashboard"}}is-active{{end}}">{{template "nav-icon-dashboard"}}<span class="console-nav-label">Dashboard</span></a>
-          <a href="/console/runs"      aria-label="Runs" title="Runs" class="console-nav-glyph-link {{if eq $grp "runs"}}is-active{{end}}">{{template "nav-icon-runs"}}<span class="console-nav-label">Runs</span></a>
-          <a href="/console/dlq"       aria-label="DLQ" title="DLQ" class="console-nav-glyph-link {{if eq $grp "dlq"}}is-active{{end}}">{{template "nav-icon-dlq"}}<span class="console-nav-label">DLQ</span></a>
-          <a href="/console/logs"      aria-label="Observability" title="Observability" class="console-nav-glyph-link {{if eq $grp "observability"}}is-active{{end}}">{{template "nav-icon-logs"}}<span class="console-nav-label">Observability</span></a>
-          <div class="console-nav-group" aria-hidden="true">Build</div>
-          <a href="/console/workflows" aria-label="Workflows" title="Workflows" class="console-nav-glyph-link {{if eq $grp "workflows"}}is-active{{end}}">{{template "nav-icon-workflows"}}<span class="console-nav-label">Workflows</span></a>
-          <a href="/console/triggers"  aria-label="Triggers" title="Triggers" class="console-nav-glyph-link {{if eq $grp "triggers"}}is-active{{end}}">{{template "nav-icon-triggers"}}<span class="console-nav-label">Triggers</span></a>
-          <a href="/console/workers"   aria-label="Workers" title="Workers" class="console-nav-glyph-link {{if eq $grp "workers"}}is-active{{end}}">{{template "nav-icon-workers"}}<span class="console-nav-label">Workers</span></a>
-          <div class="console-nav-group" aria-hidden="true">System</div>
-          <a href="/console/server"    aria-label="Cluster" title="Cluster" class="console-nav-glyph-link {{if eq $grp "cluster"}}is-active{{end}}">{{template "nav-icon-server"}}<span class="console-nav-label">Cluster</span></a>
-          <a href="/console/kv"        aria-label="KV" title="KV" class="console-nav-glyph-link {{if eq $grp "kv"}}is-active{{end}}">{{template "nav-icon-kv"}}<span class="console-nav-label">KV</span></a>
-          <a href="/console/config"    aria-label="Config" title="Config" class="console-nav-glyph-link {{if eq $grp "config"}}is-active{{end}}">{{template "nav-icon-config"}}<span class="console-nav-label">Config</span></a>
-        </nav>
-      </details>
+      <div class="build-info-footer-slot console-sidebar-footer" data-slot="rail">
+        {{template "build-info-footer" .BuildInfo}}
+      </div>
+    </div>
+  </header>
+
+  <div class="console-content">
+    <div class="console-topbar" role="banner">
+      <button type="button" id="mobile-nav-toggle" class="console-mobile-menu-btn"
+              aria-label="Open navigation" aria-controls="console-header" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="console-topbar-title" title="{{.Title}}">{{.Title}}</span>
+      <button type="button" id="sidebar-cmdk-trigger"
+              class="console-search-trigger"
+              aria-label="Search runs, workflows, pages"
+              aria-haspopup="dialog" aria-controls="command-palette">
+        <span class="console-search-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <span class="console-search-placeholder">Search runs, workflows, pages&hellip;</span>
+        <kbd class="console-search-kbd" aria-hidden="true">&#8984;K</kbd>
+      </button>
       <div class="console-header-utils">
         {{with .BuildInfo.Region}}
         <span class="console-mode-pill console-region-pill" role="status"
@@ -105,28 +102,26 @@
           Read-only
         </span>
         {{end}}
-        <div class="console-actor">
-          {{if .Actor.Display}}<span title="{{.Actor.Source}}">{{.Actor.Display}}</span>{{end}}
-        </div>
         <div id="console-connection" class="console-connection" data-state="idle"
              role="status" aria-live="polite" aria-atomic="true"
              title="No active stream for this page">
           <span class="console-connection-dot" aria-hidden="true"></span>
           <span class="console-connection-label">idle</span>
         </div>
+        {{if .Actor.Display}}
+        <span class="console-actor" title="{{.Actor.Source}}">{{.Actor.Display}}</span>
+        {{end}}
         <button type="button" id="theme-toggle" class="theme-toggle"
                 data-theme-mode="system"
-                aria-label="Theme: system (click to cycle)">
-          <span class="theme-toggle-icon" aria-hidden="true"></span>
+                aria-label="Theme: system (click to cycle)" title="Toggle theme">
+          <span class="theme-toggle-svg" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
           <span class="theme-toggle-label">System</span>
         </button>
       </div>
-      <div class="build-info-footer-slot" data-slot="rail">
-        {{template "build-info-footer" .BuildInfo}}
-      </div>
     </div>
-  </header>
-  <main class="console-main">
+
     {{with subTabs .Section}}
     <nav class="console-subtabs" aria-label="Workspace views">
       {{range .}}
@@ -137,31 +132,53 @@
       {{end}}
     </nav>
     {{end}}
-    {{if .ReadOnly}}
-    <div class="console-readonly-banner" role="status">
-      <strong>Read-only mode</strong>
-      <span>
-        Mutations are disabled. Unset <code>CONSOLE_READ_ONLY</code>
-        and restart the server to enable retries, discards, and
-        toggles.
-      </span>
+
+    <main class="console-main">
+      {{if .ReadOnly}}
+      <div class="console-readonly-banner" role="status">
+        <strong>Read-only mode</strong>
+        <span>
+          Mutations are disabled. Unset <code>CONSOLE_READ_ONLY</code>
+          and restart the server to enable retries, discards, and
+          toggles.
+        </span>
+      </div>
+      {{end}}
+      {{template "content" .}}
+    </main>
+    <div class="build-info-footer-slot" data-slot="below-main">
+      {{template "build-info-footer" .BuildInfo}}
     </div>
-    {{end}}
-    {{template "content" .}}
-  </main>
-  <div class="build-info-footer-slot" data-slot="below-main">
-    {{template "build-info-footer" .BuildInfo}}
   </div>
   {{template "command-palette" .}}
   <div id="sheet-outlet"></div>
   <script>
     (function () {
       var trigger = document.getElementById("sidebar-cmdk-trigger");
-      if (!trigger) return;
-      trigger.addEventListener("click", function () {
-        document.dispatchEvent(new KeyboardEvent("keydown", {
-          key: "k", metaKey: true, bubbles: true
-        }));
+      if (trigger) {
+        trigger.addEventListener("click", function () {
+          document.dispatchEvent(new KeyboardEvent("keydown", {
+            key: "k", metaKey: true, bubbles: true
+          }));
+        });
+      }
+      var openBtn = document.getElementById("mobile-nav-toggle");
+      var closeBtn = document.getElementById("mobile-nav-close");
+      var sidebar = document.getElementById("console-header");
+      var backdrop = document.getElementById("mobile-nav-backdrop");
+      function setMobileNav(open) {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.toggle("is-mobile-open", open);
+        backdrop.hidden = !open;
+        if (openBtn) openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      if (openBtn) openBtn.addEventListener("click", function () { setMobileNav(true); });
+      if (closeBtn) closeBtn.addEventListener("click", function () { setMobileNav(false); });
+      if (backdrop) backdrop.addEventListener("click", function () { setMobileNav(false); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && sidebar && sidebar.classList.contains("is-mobile-open")) {
+          setMobileNav(false);
+        }
       });
     })();
   </script>

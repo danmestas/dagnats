@@ -1,25 +1,23 @@
 {{define "content"}}{{$page := .Page}}{{with $page}}
-<section class="console-section"
+<section class="console-section dashboard"
          data-init="@get('/console/sse/dashboard', {openWhenHidden: true})">
-  <header class="console-section-header">
-    <h1>Dashboard</h1>
-    <p class="console-lede">
-      Live operational view: is anything on fire right now?
-    </p>
+  <header class="dashboard-head">
+    <div>
+      <h1 class="dashboard-title">Operational health</h1>
+      <p class="dashboard-subtitle">
+        Live status across runs, dead-letter queue, and engine telemetry.
+      </p>
+    </div>
+    <div class="dashboard-head-actions">
+      <a href="/console/metrics" class="btn">Metrics</a>
+      <a href="/console/runs" class="btn btn-primary">View runs</a>
+    </div>
   </header>
 
   <div class="dashboard-tile-grid dashboard-status-row"
        aria-label="Operational status">
     {{range .StatusTiles}}{{template "dashboard_tile" .}}{{end}}
   </div>
-
-  <p class="dashboard-explainer">
-    <b>Workers</b> register <b>Functions</b> &middot;
-    <b>Triggers</b> fire <b>Workflows</b> &middot; a
-    <b>Workflow</b> is a DAG of steps that each call a
-    <b>Function</b> &middot; every firing is a <b>Run</b> you can
-    watch live and replay.
-  </p>
 
   {{if .TelemetryTiles}}
   <div class="dashboard-tile-grid dashboard-telemetry-row"
@@ -33,22 +31,31 @@
     {{template "recent_actions_card" .RecentActions}}
   </div>
 
-  <details class="dashboard-config-disclosure">
-    <summary>Show config</summary>
-    <article class="console-tile" aria-labelledby="tile-overview">
-      <header><h2 id="tile-overview">System overview</h2></header>
-      <dl class="console-deflist">
-        <div><dt>Listener</dt><dd>{{$.Overview.Listener}}</dd></div>
-        <div><dt>Auth mode</dt><dd>{{$.Overview.AuthMode}}</dd></div>
-        <div><dt>Actor</dt><dd>{{$.Actor.Display}}</dd></div>
-        <div><dt>Build</dt><dd>{{$.Overview.Build}}</dd></div>
-      </dl>
-      <footer class="console-tile-footer">
-        <a href="/console/metrics" class="console-tile-link">
-          Open metrics dashboard &rarr;
-        </a>
-      </footer>
-    </article>
-  </details>
+  <div class="dashboard-footer-bar">
+    <details class="dashboard-config-disclosure">
+      <summary>Show config</summary>
+      <article class="card dashboard-config-card" aria-labelledby="tile-overview">
+        <header><h2 id="tile-overview">System overview</h2></header>
+        <dl class="console-deflist">
+          <div><dt>Listener</dt><dd>{{$.Overview.Listener}}</dd></div>
+          <div><dt>Auth mode</dt><dd>{{$.Overview.AuthMode}}</dd></div>
+          <div><dt>Actor</dt><dd>{{$.Actor.Display}}</dd></div>
+          <div><dt>Build</dt><dd>{{$.Overview.Build}}</dd></div>
+        </dl>
+        <footer class="console-tile-footer">
+          <a href="/console/metrics" class="console-tile-link">
+            Open metrics dashboard &rarr;
+          </a>
+        </footer>
+      </article>
+    </details>
+    <p class="dashboard-explainer">
+      <b>Workers</b> register <b>Functions</b> &middot;
+      <b>Triggers</b> fire <b>Workflows</b> &middot; a
+      <b>Workflow</b> is a DAG of steps that each call a
+    <b>Function</b> &middot; every firing is a <b>Run</b> you can
+      watch live and replay.
+    </p>
+  </div>
 </section>
 {{end}}{{end}}

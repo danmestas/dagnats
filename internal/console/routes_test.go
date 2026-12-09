@@ -99,6 +99,7 @@ var wantConsoleRoutePatterns = []string{
 	"/console/assets/uplot.min.js",
 	"/console/assets/app.css",
 	"/console/assets/favicon.png",
+	"/console/assets/favicon.svg",
 	"/console/assets/connection-state.js",
 	"/console/assets/toast.js",
 	"/console/assets/count-chip.js",

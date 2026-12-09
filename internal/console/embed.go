@@ -17,6 +17,7 @@ import "embed"
 //go:embed assets/uplot.min.js.gz
 //go:embed assets/app.css
 //go:embed assets/favicon.png
+//go:embed assets/favicon.svg
 //go:embed assets/sources/connection-state.js
 //go:embed assets/sources/toast.js
 //go:embed assets/sources/count-chip.js
@@ -28,6 +29,11 @@ import "embed"
 //go:embed assets/sources/sheet.js
 //go:embed assets/sources/logs.js
 //go:embed assets/fonts/ibm-plex-sans-latin.woff2
+//go:embed assets/fonts/ibm-plex-sans-latin-400.woff2
+//go:embed assets/fonts/ibm-plex-sans-latin-500.woff2
+//go:embed assets/fonts/ibm-plex-sans-latin-600.woff2
+//go:embed assets/fonts/ibm-plex-mono-latin-400.woff2
+//go:embed assets/fonts/ibm-plex-mono-latin-500.woff2
 //go:embed assets/fonts/ibm-plex-mono-latin-regular.woff2
 //go:embed assets/fonts/ibm-plex-mono-latin-bold.woff2
 //go:embed assets/fonts/ioskeley-mono-latin-regular.woff2

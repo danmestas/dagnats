@@ -283,6 +283,7 @@ const (
 	contentTypeJS  = "application/javascript; charset=utf-8"
 	contentTypeCSS = "text/css; charset=utf-8"
 	contentTypePNG = "image/png"
+	contentTypeSVG = "image/svg+xml; charset=utf-8"
 )
 
 // routes validates the full console route registry, then installs every
@@ -592,6 +593,7 @@ func assetRoutes() []consoleRoute {
 		{"/console/assets/uplot.min.js", serveGzAsset("uplot.min.js.gz", contentTypeJS)},
 		{"/console/assets/app.css", servePlainAsset("app.css", contentTypeCSS)},
 		{"/console/assets/favicon.png", servePlainAsset("favicon.png", contentTypePNG)},
+		{"/console/assets/favicon.svg", servePlainAsset("favicon.svg", contentTypeSVG)},
 		jsSourceRoute("connection-state.js"),
 		jsSourceRoute("toast.js"),
 		jsSourceRoute("count-chip.js"),
