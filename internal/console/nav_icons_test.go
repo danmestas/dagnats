@@ -37,8 +37,8 @@ func TestNavIcons_renderLucideSVG(t *testing.T) {
 	if !strings.Contains(body, `class="console-nav-icon"`) {
 		t.Errorf("nav missing real Lucide icons (console-nav-icon svg)")
 	}
-	if c := strings.Count(body, `class="console-nav-icon"`); c < 18 {
-		t.Errorf("nav-icon count = %d, want >= 18 (desktop nav)", c)
+	if c := strings.Count(body, `class="console-nav-icon"`); c != 10 {
+		t.Errorf("nav-icon count = %d, want 10 (single sidebar drawer nav)", c)
 	}
 	// Each desktop nav link wraps its label in a span so the collapsed
 	// rail can hide the text and leave the icon.

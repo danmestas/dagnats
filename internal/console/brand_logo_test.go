@@ -1,13 +1,12 @@
-// brand_logo_test.go pins the console brand wordmark: the green dot
-// (.console-mark) is gone, and the header renders "dagnats://" set in
-// the IoskeleyMono data face with "nats" accented and "://" as a muted
-// scheme tail. A collapsed-rail glyph stands in when the name hides.
+// brand_logo_test.go pins the sculpted DagNats SVG brand lockup and
+// clean IBM Plex Sans wordmark (matching the Notify family shell),
+// verifying the retired green dot and monospace ASCII "dagnats://"
+// scheme mark are gone.
 //
 // Methodology:
 //   - In-memory fakeDataSource feeds the layout via console.Mount.
-//   - httptest.Recorder renders /console/ and asserts on the brand
-//     markup (positive: the new spans; negative: the retired dot).
-//   - Own Mount; nothing shared.
+//   - httptest.Recorder renders /console/ and /console/assets/favicon.svg.
+//   - Positive + negative assertions; nothing shared across tests.
 package console
 
 import (
@@ -17,11 +16,10 @@ import (
 	"testing"
 )
 
-// TestBrandLogo_protocolWordmark asserts the header carries the new
-// dagnats:// wordmark parts and no longer carries the green dot.
-func TestBrandLogo_protocolWordmark(t *testing.T) {
+func TestBrandLogo_svgIconAndSansWordmark(t *testing.T) {
 	fake := newFakeDS()
 	h := mountWithFake(t, fake)
+
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/console/", nil))
 	if rr.Code != http.StatusOK {
@@ -29,55 +27,39 @@ func TestBrandLogo_protocolWordmark(t *testing.T) {
 	}
 	body := rr.Body.String()
 
-	// Positive space: the wordmark renders as dag + accented nats +
-	// the muted scheme tail, plus a collapsed-rail glyph.
-	wantWordmark := `<span class="console-name">dag` +
-		`<span class="console-name-nats">nats</span>` +
-		`<span class="console-name-scheme">://</span></span>`
+	// Positive space: sculpted SVG icon + clean sans DagNats wordmark.
 	for _, want := range []string{
-		wantWordmark,
-		`class="console-glyph"`,
+		`class="console-brand-logo"`,
+		`/console/assets/favicon.svg?v=`,
+		`<span class="console-brand-name">DagNats</span>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("brand markup missing %q", want)
 		}
 	}
 
-	// Negative space: the green dot is retired entirely.
-	if strings.Contains(body, `class="console-mark"`) {
-		t.Errorf("brand still renders the green dot (.console-mark)")
-	}
-}
-
-// TestBrandLogo_styledByMonoFace asserts the served stylesheet sets the
-// brand name in the mono face and colors the wordmark parts — the dot's
-// fixed-size pill rule is gone.
-func TestBrandLogo_styledByMonoFace(t *testing.T) {
-	fake := newFakeDS()
-	h := mountWithFake(t, fake)
-	rr := httptest.NewRecorder()
-	h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/console/assets/app.css", nil))
-	if rr.Code != http.StatusOK {
-		t.Fatalf("GET app.css: status = %d, want 200", rr.Code)
-	}
-	css := rr.Body.String()
-
-	for _, want := range []string{
-		".console-name-nats { color: var(--accent); }",
-		".console-name-scheme { color: var(--text-secondary); }",
-		".console-glyph {",
+	// Negative space: retired green dot and ASCII "://" scheme mark are gone.
+	for _, retired := range []string{
+		`class="console-mark"`,
+		`class="console-name-scheme"`,
 	} {
-		if !strings.Contains(css, want) {
-			t.Errorf("app.css missing brand rule %q", want)
+		if strings.Contains(body, retired) {
+			t.Errorf("brand markup still contains retired %q", retired)
 		}
 	}
-	// The brand name must opt into the mono face, not the display face.
-	idx := strings.Index(css, ".console-brand .console-name {")
-	if idx < 0 {
-		t.Fatalf("app.css missing .console-brand .console-name rule")
+
+	// SVG favicon asset serves cleanly with image/svg+xml.
+	rrSVG := httptest.NewRecorder()
+	h.ServeHTTP(rrSVG, httptest.NewRequest(
+		http.MethodGet, "/console/assets/favicon.svg", nil,
+	))
+	if rrSVG.Code != http.StatusOK {
+		t.Fatalf("GET favicon.svg: status = %d, want 200", rrSVG.Code)
 	}
-	block := css[idx:min(idx+200, len(css))]
-	if !strings.Contains(block, "var(--font-mono)") {
-		t.Errorf("brand name not set in the mono face: %q", block)
+	if !strings.Contains(rrSVG.Header().Get("Content-Type"), "image/svg+xml") {
+		t.Errorf("favicon.svg Content-Type = %q", rrSVG.Header().Get("Content-Type"))
+	}
+	if !strings.Contains(rrSVG.Body.String(), "<svg") {
+		t.Errorf("favicon.svg body missing <svg root")
 	}
 }

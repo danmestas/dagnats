@@ -53,8 +53,9 @@ func headerUtilsRegion(t *testing.T, body string) string {
 		t.Fatalf("console-header-utils container not rendered")
 	}
 	rest := body[start:]
-	// The utils container is followed by the build-info rail slot.
-	end := strings.Index(rest, `class="build-info-footer-slot"`)
+	// The utils container sits at the right end of .console-topbar,
+	// before <main class="console-main"> or workspace subtabs.
+	end := strings.Index(rest, `<main class="console-main">`)
 	if end < 0 {
 		t.Fatalf("could not find end of console-header-utils region")
 	}
