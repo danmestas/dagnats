@@ -22,9 +22,19 @@
       {{range .Page.Workers}}
       <tr id="worker-row-{{.WorkerID}}" data-href="/console/workers/{{.WorkerID}}">
         <td class="mono"><a href="/console/workers/{{.WorkerID}}">{{.WorkerID}}</a></td>
-        <td>{{.TaskTypes}}</td>
-        <td>{{.Host}}</td>
-        <td>{{.LastSeen}}</td>
+        <td class="worker-tasks-cell">
+          {{if .TaskTypeList}}
+          <div class="worker-task-chips">
+            {{range .TaskTypeList}}<span class="worker-task-chip">{{.}}</span>{{end}}
+          </div>
+          {{else if .TaskTypes}}
+          <span class="mono">{{.TaskTypes}}</span>
+          {{else}}
+          <span class="muted">&mdash;</span>
+          {{end}}
+        </td>
+        <td class="worker-host">{{.Host}}</td>
+        <td class="console-mono">{{.LastSeen}}</td>
         <td>{{.Status}}</td>
         {{template "row-chevron"}}
       </tr>

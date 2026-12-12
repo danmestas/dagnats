@@ -7,109 +7,150 @@
 // script (assets/sources/nav-counts.js) fetches this one JSON endpoint
 // once after load and fills the badges.
 //
-// Honesty contract: a source that errors is OMITTED from the payload
-// entirely. The client renders a badge only for a key that is present,
-// so an unavailable count shows no badge rather than a fabricated 0.
-// Services is now wired (a real /console/services route + the `services`
-// KV read). Traces remains intentionally absent — it has no data / route
-// yet, and a zero-backed badge there would be a dead affordance.
+// Honesty contract: a source that errors or times out is OMITTED from
+// the payload entirely. Probes fan out concurrently so one slow scan
+// (e.g., 1,000 runs) never starves fast registries (workers, functions,
+// dlq) into reporting stale or fabricated 0 badges.
 package console
 
 import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"time"
 )
 
-// navCountsTimeout bounds the whole fan-out. Each source read shares
-// the deadline; a slow source degrades to a missing key, never a
-// hung request.
-const navCountsTimeout = 1500 * time.Millisecond
+// navCountsTimeout bounds the concurrent fan-out. Every probe runs in
+// parallel under this shared deadline so one slow scan cannot starve
+// its siblings; any probe that misses the deadline is omitted.
+const (
+	navCountsTimeout  = 4 * time.Second
+	navCountProbesMax = 32
+	dlqCountScanMax   = 500
+)
 
-// readNavCounts assembles the per-nav-item counts the badge endpoint
-// returns. Every read is best-effort: an error omits that one key so
-// the client never paints a count the engine couldn't confirm. Returns
-// an empty (non-nil) map when no data source is wired.
+type navCountProbe struct {
+	key string
+	fn  func(context.Context) (int, error)
+}
+
+type navCountSlot struct {
+	key string
+	val int
+	ok  bool
+}
+
+// readNavCounts fans out every nav-count probe concurrently and collects
+// each confirmed count into a fresh map. Returns an empty (non-nil) map
+// when no data source is wired.
 func readNavCounts(ctx context.Context, cfg Config) map[string]int {
 	if ctx == nil {
 		panic("readNavCounts: ctx is nil")
 	}
-	counts := make(map[string]int, 10)
+	if navCountsTimeout <= 0 {
+		panic("readNavCounts: non-positive timeout")
+	}
+	counts := make(map[string]int, 12)
 	if cfg.Data == nil {
 		return counts
 	}
 	rctx, cancel := context.WithTimeout(ctx, navCountsTimeout)
 	defer cancel()
-	readNavListCounts(rctx, cfg.Data, counts)
-	readNavSnapshotCounts(rctx, cfg.Data, counts)
+	probes := navCountProbes(cfg.Data)
+	results := runNavCountProbes(rctx, probes)
+	for i := 0; i < len(results) && i < navCountProbesMax; i++ {
+		if results[i].ok {
+			counts[results[i].key] = results[i].val
+		}
+	}
 	return counts
 }
 
-// readNavListCounts fills the counts driven by direct List* reads:
-// workflows, runs, triggers, dlq, consumers, connections, kv. Each
-// missing/errored read leaves its key unset.
-func readNavListCounts(
-	ctx context.Context, ds DataSource, counts map[string]int,
-) {
-	if counts == nil {
-		panic("readNavListCounts: counts is nil")
-	}
+// navCountProbes builds the fixed bounded list of independent count
+// reads for the nav badges and workspace sub-tabs.
+func navCountProbes(ds DataSource) []navCountProbe {
 	if ds == nil {
-		panic("readNavListCounts: ds is nil")
+		panic("navCountProbes: ds is nil")
 	}
-	if v, err := ds.ListWorkflows(ctx); err == nil {
-		counts["workflows"] = len(v)
+	probes := []navCountProbe{
+		{"workflows", func(c context.Context) (int, error) {
+			v, err := ds.ListWorkflows(c)
+			return len(v), err
+		}},
+		{"runs", func(c context.Context) (int, error) {
+			v, err := ds.ListRuns(c, "")
+			return len(v), err
+		}},
+		{"triggers", func(c context.Context) (int, error) {
+			v, err := ds.ListTriggers(c)
+			return len(v), err
+		}},
+		{"dlq", func(c context.Context) (int, error) {
+			v, err := ds.ListDeadLetters(c, dlqCountScanMax)
+			return len(v), err
+		}},
+		{"consumers", func(c context.Context) (int, error) {
+			v, err := ds.ListConsumers(c)
+			return len(v), err
+		}},
+		{"connections", func(c context.Context) (int, error) {
+			v, err := ds.ListConnections(c)
+			return len(v), err
+		}},
+		{"kv", func(c context.Context) (int, error) {
+			v, err := ds.ListKVBuckets(c)
+			return len(v), err
+		}},
+		{"services", func(c context.Context) (int, error) {
+			v, err := ds.ListServiceRows(c)
+			return len(v), err
+		}},
+		{"workers", func(c context.Context) (int, error) {
+			v, err := ds.ListWorkerRows(c)
+			return len(v), err
+		}},
+		{"functions", func(c context.Context) (int, error) {
+			v, err := ds.AggregateTaskTypes(c)
+			return len(v), err
+		}},
+		{"streams", func(c context.Context) (int, error) {
+			snap, err := ds.ConfigSnapshot(c)
+			return len(snap.Streams), err
+		}},
 	}
-	if v, err := ds.ListRuns(ctx, ""); err == nil {
-		counts["runs"] = len(v)
+	if len(probes) == 0 || len(probes) > navCountProbesMax {
+		panic("navCountProbes: probe count out of bounds")
 	}
-	if v, err := ds.ListTriggers(ctx); err == nil {
-		counts["triggers"] = len(v)
-	}
-	if v, err := ds.ListDeadLetters(ctx, dlqCountScanMax); err == nil {
-		counts["dlq"] = len(v)
-	}
-	if v, err := ds.ListConsumers(ctx); err == nil {
-		counts["consumers"] = len(v)
-	}
-	if v, err := ds.ListConnections(ctx); err == nil {
-		counts["connections"] = len(v)
-	}
-	if v, err := ds.ListKVBuckets(ctx); err == nil {
-		counts["kv"] = len(v)
-	}
-	if v, err := ds.ListServiceRows(ctx); err == nil {
-		counts["services"] = len(v)
-	}
+	return probes
 }
 
-// dlqCountScanMax bounds the DLQ scan the badge issues. The DLQ badge
-// only needs a count; 500 is the same ceiling readDashboardCounters
-// uses so the two surfaces agree on "depth".
-const dlqCountScanMax = 500
-
-// readNavSnapshotCounts fills the counts that come from richer reads:
-// workers + functions (AggregateTaskTypes) and streams (ConfigSnapshot).
-// Each missing/errored read leaves its key unset.
-func readNavSnapshotCounts(
-	ctx context.Context, ds DataSource, counts map[string]int,
-) {
-	if counts == nil {
-		panic("readNavSnapshotCounts: counts is nil")
+// runNavCountProbes executes every probe concurrently into its own
+// disjoint result slot so no mutex is needed and -race stays clean.
+func runNavCountProbes(
+	ctx context.Context, probes []navCountProbe,
+) []navCountSlot {
+	if ctx == nil {
+		panic("runNavCountProbes: ctx is nil")
 	}
-	if ds == nil {
-		panic("readNavSnapshotCounts: ds is nil")
+	if len(probes) > navCountProbesMax {
+		panic("runNavCountProbes: probes exceeds bound")
 	}
-	if rows, err := ds.ListWorkerRows(ctx); err == nil {
-		counts["workers"] = len(rows)
+	results := make([]navCountSlot, len(probes))
+	var wg sync.WaitGroup
+	for i := 0; i < len(probes); i++ {
+		wg.Add(1)
+		go func(idx int, p navCountProbe) {
+			defer wg.Done()
+			n, err := p.fn(ctx)
+			if err != nil || ctx.Err() != nil {
+				return
+			}
+			results[idx] = navCountSlot{key: p.key, val: n, ok: true}
+		}(i, probes[i])
 	}
-	if rows, err := ds.AggregateTaskTypes(ctx); err == nil {
-		counts["functions"] = len(rows)
-	}
-	if snap, err := ds.ConfigSnapshot(ctx); err == nil {
-		counts["streams"] = len(snap.Streams)
-	}
+	wg.Wait()
+	return results
 }
 
 // serveNavCounts answers GET /console/api/nav-counts with the per-item
