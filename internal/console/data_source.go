@@ -318,11 +318,12 @@ type StreamSnapshot struct {
 // is within worker.MaxWorkerStaleness of now, "stale" otherwise.
 // TaskTypes is the comma-joined task-type list the worker advertised.
 type WorkerStatusRow struct {
-	WorkerID  string
-	TaskTypes string
-	Host      string
-	LastSeen  string
-	Status    string
+	WorkerID     string
+	TaskTypes    string
+	TaskTypeList []string
+	Host         string
+	LastSeen     string
+	Status       string
 }
 
 // ServiceRow is one entry in the /console/services roster. Name,
@@ -1655,7 +1656,13 @@ func (a *apiServiceAdapter) ListKVBuckets(
 	}
 	out := make([]KVBucketInfo, 0, len(kvBucketsKnown))
 	for _, info := range kvBucketsKnown {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		out = append(out, kvBucketCount(ctx, js, info))
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
 	}
 	return out, nil
 }
@@ -2115,6 +2122,9 @@ func (a *apiServiceAdapter) ConfigSnapshot(
 			snap.Workers = regs
 		}
 	}
+	if ctx.Err() != nil {
+		return ConfigSnapshot{}, ctx.Err()
+	}
 	return snap, nil
 }
 
@@ -2261,14 +2271,23 @@ func (a *apiServiceAdapter) ListConsumers(
 	}
 	out := make([]ConsumerRow, 0)
 	for _, name := range configStreamNames() {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		stream, err := js.Stream(ctx, name)
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			continue
 		}
 		lister := stream.ListConsumers(ctx)
 		for info := range lister.Info() {
 			out = append(out, consumerRowFrom(name, info))
 		}
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
 	}
 	return out, nil
 }
@@ -2466,6 +2485,9 @@ func (a *apiServiceAdapter) AggregateTaskTypes(
 		panic("apiServiceAdapter.AggregateTaskTypes: svc is nil")
 	}
 	regs, err := a.svc.ListWorkers(ctx)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, nil
 	}
@@ -2550,7 +2572,13 @@ func (a *apiServiceAdapter) ListServiceRows(
 	if err != nil {
 		return nil, nil
 	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	defs, err := worker.ListServices(js)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, nil
 	}
@@ -2914,6 +2942,9 @@ func (a *apiServiceAdapter) ListWorkerRows(
 		panic("apiServiceAdapter.ListWorkerRows: svc is nil")
 	}
 	regs, err := a.svc.ListWorkers(ctx)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, nil
 	}
@@ -2945,11 +2976,12 @@ func workerRowsFromRegistrations(
 			}
 		}
 		out = append(out, WorkerStatusRow{
-			WorkerID:  reg.WorkerID,
-			TaskTypes: strings.Join(reg.TaskTypes, ", "),
-			Host:      reg.Hostname,
-			LastSeen:  lastSeen,
-			Status:    status,
+			WorkerID:     reg.WorkerID,
+			TaskTypes:    strings.Join(reg.TaskTypes, ", "),
+			TaskTypeList: append([]string(nil), reg.TaskTypes...),
+			Host:         reg.Hostname,
+			LastSeen:     lastSeen,
+			Status:       status,
 		})
 	}
 	return out
